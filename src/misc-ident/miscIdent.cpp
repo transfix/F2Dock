@@ -1249,6 +1249,55 @@ bool isAntibody(char *pqrFile) {
   return abody;
 }
 
+char identifyComplexType(char requested, char *staticPQR, char *movingPQR,
+                         int *antibodySide, int *enzymeSide) {
+  char type = requested;
+  int antibody = 0, enzyme = 0;
+
+  if ((type != 'A') && (type != 'E') && (type != 'G') && (type != 'U'))
+    type = 'U';
+
+  // An antibody on either side settles the type, so the enzyme test below
+  // does not run after one is found. 'A' asked for the antibody presets
+  // outright; the side is still worth identifying, because the antibody
+  // rerank filter needs to know which molecule carries the CDR loops.
+  if ((type == 'U') || (type == 'A')) {
+    if ((staticPQR != NULL) && isAntibody(staticPQR)) {
+      type = 'A';
+      antibody = 1;
+    } else if ((movingPQR != NULL) && isAntibody(movingPQR)) {
+      type = 'A';
+      antibody = -1;
+    }
+  }
+
+  // An enzyme is a chain of more than 200 residues with over 8% glycine.
+  if ((type == 'U') || (type == 'E')) {
+    int c = 0, t = 0;
+
+    if ((staticPQR != NULL) && countResidues(staticPQR, GLY, &c, &t) &&
+        (t > 200) && (c > 0.08 * t)) {
+      type = 'E';
+      enzyme = 1;
+    } else if ((movingPQR != NULL) && countResidues(movingPQR, GLY, &c, &t) &&
+               (t > 200) && (c > 0.08 * t)) {
+      type = 'E';
+      enzyme = -1;
+    }
+  }
+
+  // Nothing identified: dock it as a generic complex.
+  if (type == 'U')
+    type = 'G';
+
+  if (antibodySide != NULL)
+    *antibodySide = antibody;
+  if (enzymeSide != NULL)
+    *enzymeSide = enzyme;
+
+  return type;
+}
+
 bool getAntibodyBindingSite(char *pqrFile, int *numAtoms, double **atm,
                             bool low, bool high, int l1, int l2) {
   bool gotSites = true;

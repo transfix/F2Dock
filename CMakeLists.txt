@@ -260,6 +260,9 @@ option(F2DOCK_BUILD_TESTS "Build unit tests" ON)
 if(F2DOCK_BUILD_TESTS)
   enable_testing()
   add_subdirectory(tests/unit)
+  # Command-line behaviour that needs no docking run (parameter-file errors):
+  # cheap, so it runs on every lane beside the unit tests.
+  add_subdirectory(tests/cli)
 endif()
 
 option(F2DOCK_BUILD_INTEGRATION_TESTS "Build long-running integration tests" OFF)
