@@ -201,17 +201,52 @@ endif()
 # cvc.vcxproj. A published bundle compiles none of that. A fallback that only
 # runs when the fast path fails is a fallback that only runs on the broken
 # platforms, so there is no version of it worth keeping.
-set(LIBCVC_VERSION "3.3.0" CACHE STRING "Minimum libcvc version to require")
 
-find_package(cvc ${LIBCVC_VERSION} CONFIG QUIET)
+# Which libcvc this source compiles against: 3.3 or newer, up to but not
+# including 5. The surface F2Dock uses -- cvc::cvc for volume I/O
+# (src/vol/RAWIV.cpp) and cvc::xmlrpc for F2DockServer -- did not change
+# across the 4.0 major bump, and the suite passes against 4.0.x.
+#
+# A version request cannot say that. libcvc installs the stock
+# write_basic_package_version_file(COMPATIBILITY SameMajorVersion) version
+# file, which accepts a request only when its major equals the installed
+# major; its version-range branch additionally requires *both* endpoints to
+# carry the installed major, so a 4.0.x prefix refuses even the range:
+#
+#     find_package(cvc 3.3.0...<5 CONFIG)
+#     Could not find a configuration file for package "cvc" that is
+#     compatible with requested version range "3.3.0...<5".
+#     ... deps/lib/cmake/cvc/cvcConfig.cmake, version: 4.0.16
+#
+# and asking for 4.0.0 would reject the whole 3.x line the same way. So the
+# range is checked here instead of by the version file: find whatever libcvc
+# the prefix holds, then accept or reject the version it reports. The error
+# can then name the version that is actually installed, which a rejected
+# find_package() cannot.
+set(LIBCVC_VERSION "3.3.0" CACHE STRING
+    "Oldest libcvc version F2Dock accepts")
+set(LIBCVC_VERSION_BELOW "5.0.0" CACHE STRING
+    "First libcvc version F2Dock does not accept (exclusive upper bound)")
+
+find_package(cvc CONFIG QUIET)
 
 if(NOT cvc_FOUND)
   message(FATAL_ERROR
-    "libcvc ${LIBCVC_VERSION} or newer was not found.\n"
+    "libcvc was not found. F2Dock accepts ${LIBCVC_VERSION} or newer, below "
+    "${LIBCVC_VERSION_BELOW}.\n"
     "F2Dock consumes libcvc from cvcpkg. Provision it with:\n"
     "    cvcpkg install-deps cvcpkg/recipes/f2dock --prefix deps "
     "--config release --link shared\n"
     "then configure with -DCMAKE_PREFIX_PATH=<abs path to deps>.")
+endif()
+
+if("${cvc_VERSION}" VERSION_LESS "${LIBCVC_VERSION}"
+   OR "${cvc_VERSION}" VERSION_GREATER_EQUAL "${LIBCVC_VERSION_BELOW}")
+  message(FATAL_ERROR
+    "libcvc ${cvc_VERSION} was found in ${cvc_DIR}, but F2Dock accepts "
+    "${LIBCVC_VERSION} or newer, below ${LIBCVC_VERSION_BELOW}.\n"
+    "Install a libcvc in that range, or -- once F2Dock is known to build "
+    "against a newer line -- raise LIBCVC_VERSION_BELOW.")
 endif()
 
 # F2DockServer is built on libcvc's XML-RPC module. A libcvc bundle published
