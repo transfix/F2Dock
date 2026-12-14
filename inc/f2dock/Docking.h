@@ -34,6 +34,7 @@
 #include <malloc.h>
 #endif
 
+#include <string>
 #include <vector>
 
 #include "math/Matrix.h"
@@ -237,6 +238,12 @@ typedef struct {
   bool randomRotate; // apply an initial random rotation on the ligand molecule
 
   char *outputFilename;
+  // The file the active state's pose table is written to: `outputFilename`
+  // itself for a single-state job, and a per-state name derived from it for a
+  // multi-state one (F3Dock flex or domain sampling). dockingMain sets this at
+  // the start of every state, so each state keeps its own table instead of
+  // overwriting the one before it.
+  std::string outputFilenameForState;
   char *forbiddenVolFileName;
   char *staticMoleculePdb;
   char *movingMoleculePdb;

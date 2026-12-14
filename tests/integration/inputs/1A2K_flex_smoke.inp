@@ -20,8 +20,9 @@ breakDownScores true
 
 numThreads 1
 
-# F3Dock flex sampling: identity state plus two non-identity hinge
-# rotations about the z-axis through the origin (5 and 10 degrees).
+# F3Dock flex sampling: a two-step sweep of one hinge about the z-axis
+# through the origin, so two states -- the identity (0 degrees) and one
+# non-identity rotation (5 degrees).
 # Verifies that:
 #   * dockMode f3 with N_states > 1 runs dockingMain once per state
 #   * poses from non-identity states differ from the identity-state pose
