@@ -41,7 +41,7 @@
 #define FFTW_(sym) fftw_##sym
 #endif
 
-namespace cvc {
+namespace f2dock {
 namespace fft {
 
 // FFTW already has a plan object; this is a straight pass-through, so the
@@ -108,4 +108,4 @@ const char *provider_name() { return "FFTW3 (GPL-2.0-or-later)"; }
 bool provider_is_gpl() { return true; }
 
 } // namespace fft
-} // namespace cvc
+} // namespace f2dock

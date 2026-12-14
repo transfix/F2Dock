@@ -41,7 +41,7 @@
 
 #include <pocketfft_hdronly.h>
 
-namespace cvc {
+namespace f2dock {
 namespace fft {
 
 namespace {
@@ -214,4 +214,4 @@ const char *provider_name() { return "PocketFFT (BSD-3-Clause)"; }
 bool provider_is_gpl() { return false; }
 
 } // namespace fft
-} // namespace cvc
+} // namespace f2dock

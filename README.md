@@ -92,7 +92,7 @@ unavailable. Both parameters are rejected with an explanatory message rather
 than silently ignored, and the binary prints what it contains at startup:
 
 ```
-GPL components: sparseFFT=no libicp=no (build licence: LGPL-2.1-only)
+GPL components: sparseFFT=no libicp=no nfft3=no (build licence: LGPL-2.1-only)
 FFT path: dense, provider PocketFFT (BSD-3-Clause)
 ```
 
@@ -106,6 +106,19 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$PWD/deps" \
 
 `sparsefft3` calls FFTW directly, so it needs the FFTW provider. With
 `-DF2DOCK_ENABLE_GPL_COMPONENTS=ON` alone, only `libicp` is built.
+
+A third GPL library is linked rather than vendored, and selected on its own:
+
+| `-DF2DOCK_ENABLE_NFFT=` | Licence | Notes |
+|---|---|---|
+| `OFF` (default) | — | NFFT3 is not searched for and not linked |
+| `ON` | GPL-2.0-or-later | `nfftAccelerate`'s fast Gaussian sum. Needs libnfft3 on `PKG_CONFIG_PATH`; configure fails if it is missing, warns that the binary becomes GPL, and the banner reports `nfft3=yes` |
+
+Until this was an option, NFFT3 was linked into any build whose machine
+happened to have it on pkg-config's path — silently, and without the licence
+banner counting it. Nothing in the tree calls NFFT3 yet in either case:
+`f3dock::nfft::FastGaussianSum::evaluate()` falls back to the direct
+evaluator and `is_accelerated()` returns `false`.
 
 The resulting binary is a combined work covered by the GNU GPL v2 or later,
 **not** by F2Dock's LGPL-2.1. See [THIRD-PARTY.md](THIRD-PARTY.md).

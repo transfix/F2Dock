@@ -65,7 +65,11 @@
 #define F2DOCK_FFT_REAL double
 #endif
 
-namespace cvc {
+// `f2dock`, not `cvc`: this shim is F2Dock's own, and libcvc -- whose
+// namespace `cvc` is -- neither declares nor uses an `fft` member of it. Two
+// libraries putting different declarations in one `cvc::fft` is an ODR
+// violation waiting for the first translation unit that includes both.
+namespace f2dock {
 namespace fft {
 
 typedef F2DOCK_FFT_REAL real;
@@ -107,6 +111,6 @@ const char *provider_name();
 bool provider_is_gpl();
 
 } // namespace fft
-} // namespace cvc
+} // namespace f2dock
 
 #endif // F2DOCK_FFT_UTILS_FFT_PROVIDER_H

@@ -28,10 +28,12 @@ settled facts.
 | [`inc/PG-range/dsexceptions.h`](#dsexceptionsh) | 1 | **Provenance unknown** | Yes |
 
 External libraries F2Dock links but does not vendor — PocketFFT (header-only,
-BSD-3-Clause), pthreads, libcvc, and the optional Eigen3 / LAPACK / NFFT3 —
-are not listed here. FFTW3 is GPL-2.0-or-later and is linked only when a build
-opts in to `-DF2DOCK_FFT_PROVIDER=fftw`; see
-[FFTW, the linked library](#fftw-the-linked-library).
+BSD-3-Clause), pthreads, libcvc, and the optional Eigen3 / LAPACK — are not
+listed here. Two of them carry the GPL and are therefore opt-in, each with its
+own switch: FFTW3 under `-DF2DOCK_FFT_PROVIDER=fftw` (see
+[FFTW, the linked library](#fftw-the-linked-library)) and NFFT3 under
+`-DF2DOCK_ENABLE_NFFT=ON` (see
+[NFFT3, the other linked GPL library](#nfft3-the-other-linked-gpl-library)).
 
 ## The GPL build switch
 
@@ -321,6 +323,38 @@ provenance is genuinely unknown.
 written here.
 
 ---
+
+## NFFT3, the other linked GPL library
+
+NFFT3 (nfft.org, TU Chemnitz) is **GPL-2.0-or-later**, per its own `COPYING`,
+so linking it makes the binary a combined work under the GPL rather than
+F2Dock's LGPL-2.1 — exactly as for FFTW above.
+
+It backs the `nfftAccelerate` parameter's fast Gaussian sum
+(`src/f3dock-nfft`, `f3dock::nfft::FastGaussianSum`).
+
+**The problem.** The optional-science-stack block in `CMakeLists.txt` ran
+`pkg_check_modules(NFFT ... nfft3)` on every configure and linked
+`PkgConfig::NFFT` whenever pkg-config found it. So whether a given F2Dock
+binary was GPL depended on what happened to be installed on the machine that
+built it, nothing warned, and the startup licence banner did not count it —
+unlike the vendored GPL modules and FFTW, which it did count.
+
+**Status: resolved.** NFFT3 is now selected by `F2DOCK_ENABLE_NFFT`, **OFF by
+default**:
+
+* with the option OFF, NFFT3 is not searched for and not linked, whatever is
+  installed;
+* with it ON, a missing libnfft3 is a configure error rather than a silent
+  fallback, CMake warns that the binary becomes GPL, and the binary reports
+  `nfft3=yes` and `build licence: GPL-2.0-or-later` at startup;
+* `nfftAccelerate true` is still refused, with its own message, by a build
+  that has no NFFT support.
+
+Worth knowing either way: nothing in the tree actually calls NFFT3 yet.
+`FastGaussianSum::evaluate()` forwards to the direct O(N·M) evaluator and
+`is_accelerated()` returns `false`, so the default build loses no behaviour by
+not linking it.
 
 ## Two things this file does not settle
 
