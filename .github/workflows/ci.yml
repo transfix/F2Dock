@@ -170,7 +170,16 @@ jobs:
             # F2Dock's CMakeLists.txt overwrites CMAKE_CXX_FLAGS via set(),
             # so we inject coverage flags through CPPFLAGS/LDFLAGS env vars
             # which the CMakeLists.txt already picks up via $ENV{CPPFLAGS}.
-            export CPPFLAGS="--coverage -fprofile-arcs -ftest-coverage"
+            #
+            # -fprofile-update=atomic is load-bearing since the integration
+            # suite gained THREADS 4 cases: gcov's counters are not atomic by
+            # default, so threads racing on one counter lose increments and can
+            # wrap negative. lcov then refuses the whole capture -- "geninfo:
+            # ERROR: Unexpected negative count '-5165' for
+            # .../include/pocketfft_hdronly.h:1643" -- which failed this lane
+            # with every one of its 203 tests passing. Atomic counters cost
+            # time in the coverage build only; no other lane sets these flags.
+            export CPPFLAGS="--coverage -fprofile-arcs -ftest-coverage -fprofile-update=atomic"
             export LDFLAGS="--coverage"
           fi
           cmake "${cmake_args[@]}"
