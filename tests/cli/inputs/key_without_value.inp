@@ -1,0 +1,3 @@
+# A parameter name with no value at all. The parser read the value as a
+# string and looked at its last character, dereferencing NULL.
+numThreads

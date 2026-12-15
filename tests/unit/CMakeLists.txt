@@ -53,6 +53,20 @@ f2dock_add_test(test_clash_filter
   LIBS ${CLASH_FILTER_LIBS}
 )
 
+# ── Complex-type identification (the antibody / enzyme auto-detect) ──
+# misc-ident builds the clash and residue-contact filters for the antibody and
+# enzyme paths, and reports through utils, so the whole set comes along --
+# including the thread libraries test_clash_filter needs.
+set(COMPLEX_TYPE_LIBS misc-ident fast-clash fast-resCont utils math
+                      Threads::Threads)
+if(WIN32)
+  list(APPEND COMPLEX_TYPE_LIBS PThreads4W::PThreads4W)
+endif()
+f2dock_add_test(test_complex_type
+  SOURCES test_complex_type.cpp
+  LIBS ${COMPLEX_TYPE_LIBS}
+)
+
 # ── File format tests (F2D, PQR, QUAD, parameter parsing) ──
 f2dock_add_test(test_file_formats
   SOURCES test_file_formats.cpp

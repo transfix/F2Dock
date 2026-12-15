@@ -858,11 +858,36 @@ bool setParamFromFile(PARAMS_IN *p, char *paramFile) {
       key = strtok(s, sep);
       val = strtok(NULL, sep);
 
-      if (val[strlen(val) - 1] == '\n') // remove unix new line
-        val[strlen(val) - 1] = '\0';
+      if (key == NULL)
+        continue;
 
-      if (val[strlen(val) - 1] == '\r') // rmove windows new line
-        val[strlen(val) - 1] = '\0';
+      // Strip the line terminator, unix or windows. The length is re-checked
+      // before every look at the last character: a value of just "\n" becomes
+      // the empty string, and the second look then read val[-1]. A key with
+      // no value at all leaves val NULL, which the first look dereferenced.
+      if (val != NULL) {
+        size_t valLen = strlen(val);
+
+        while ((valLen > 0) &&
+               ((val[valLen - 1] == '\n') || (val[valLen - 1] == '\r')))
+          val[--valLen] = '\0';
+
+        if (valLen == 0)
+          val = NULL;
+      }
+
+      if (val == NULL) {
+        size_t keyLen = strlen(key);
+
+        while ((keyLen > 0) &&
+               ((key[keyLen - 1] == '\n') || (key[keyLen - 1] == '\r')))
+          key[--keyLen] = '\0';
+
+        printf("\n\nError: parameter \"%s\" in %s has no value!\n\n", key,
+               paramFile);
+
+        return false;
+      }
 
       printf("key val NUMTHREAD = %s %s %d \n", key, val, p->numThreads);
 
@@ -2129,6 +2154,11 @@ bool getComplexType(PARAMS_IN *p, char *paramFile) {
   p->paramFile = strdup(paramFile);
   p->complexType = 'U';
   p->antibody = p->enzyme = 0;
+  // PARAMS_IN is not zero-initialised, and a parameter file need not name
+  // either PQR file: without this the auto-detect below read whatever the
+  // stack held.
+  p->staticMoleculePQR = NULL;
+  p->movingMoleculePQR = NULL;
 
   fp = fopen(paramFile, "r");
 
@@ -2153,32 +2183,18 @@ bool getComplexType(PARAMS_IN *p, char *paramFile) {
 
   fclose(fp);
 
-  if ((p->complexType == 'U') || (p->complexType == 'A')) {
-    if (isAntibody(p->staticMoleculePQR)) {
-      p->complexType == 'A';
-      p->antibody = 1;
-    } else if (isAntibody(p->movingMoleculePQR)) {
-      p->complexType == 'A';
-      p->antibody = -1;
-    }
-  }
+  // The decision itself lives beside the readers it calls, in misc-ident,
+  // where it can be tested without the CLI. It used to be written out here
+  // as four `p->complexType == 'A';` statements -- comparisons whose results
+  // were discarded rather than assignments -- so an auto-detected complex
+  // always fell through to 'G' and neither the antibody / enzyme presets nor
+  // their rerank filters ever applied.
+  p->complexType =
+      identifyComplexType(p->complexType, p->staticMoleculePQR,
+                          p->movingMoleculePQR, &p->antibody, &p->enzyme);
 
-  if ((p->complexType == 'U') || (p->complexType == 'E')) {
-    int c, t;
-
-    if (countResidues(p->staticMoleculePQR, GLY, &c, &t) && (t > 200) &&
-        (c > 0.08 * t)) {
-      p->complexType == 'E';
-      p->enzyme = 1;
-    } else if (countResidues(p->movingMoleculePQR, GLY, &c, &t) && (t > 200) &&
-               (c > 0.08 * t)) {
-      p->complexType == 'E';
-      p->enzyme = -1;
-    }
-  }
-
-  if (p->complexType == 'U')
-    p->complexType = 'G';
+  printf("Complex type: %c (antibody side %d, enzyme side %d)\n",
+         p->complexType, p->antibody, p->enzyme);
 
   return true;
 }

@@ -110,6 +110,21 @@ bool CDR_H2_H3_identified(RESIDUE *res, int c, int l, int s, int *id);
 bool CDR_H_identified(RESIDUE *res, int c, int l, int *id);
 
 bool isAntibody(char *pqrFile);
+
+// Decide which complex type a docking run should use. `requested` is what the
+// parameter file asked for: 'A' (antibody-antigen), 'E' (enzyme-inhibitor),
+// 'G' (generic), or 'U' to auto-detect; any other letter is taken as 'U'.
+// Auto-detection reads the two PQR files, looking for an antibody (CDR loops)
+// and then for an enzyme (over 200 residues, more than 8% of them glycine).
+// 'A' and 'E' name a type outright and are kept; they still identify which
+// side carries the antibody or the enzyme, which the rerank filters need.
+//
+// Returns the type to dock with: 'A', 'E' or 'G', never 'U'. *antibodySide and
+// *enzymeSide, when given, report which molecule was identified: 1 for the
+// static one, -1 for the moving one, 0 for neither. Either path may be NULL,
+// and that molecule is then not examined.
+char identifyComplexType(char requested, char *staticPQR, char *movingPQR,
+                         int *antibodySide, int *enzymeSide);
 bool getAntibodyBindingSite(char *pqrFile, int *numAtoms, double **atm,
                             bool low, bool high, int l1, int l2);
 
