@@ -143,6 +143,9 @@ endif()
 
 option(F2DOCK_ENABLE_F3DOCK_EXPERIMENTAL "Build experimental features ported from F3Dock" ON)
 option(F2DOCK_ENABLE_F3DOCK_SCIENCE_STACK "Discover optional scientific dependencies for F3Dock ports" ON)
+# NFFT3 is GPL-2.0-or-later: opt-in only, like the FFTW provider, and counted
+# in the startup licence banner. See THIRD-PARTY.md.
+option(F2DOCK_ENABLE_NFFT "Link NFFT3 (GPL-2.0-or-later) for the fast Gaussian sum" OFF)
 
 if(F2DOCK_ENABLE_F3DOCK_EXPERIMENTAL)
   add_library(f3dock_science_stack INTERFACE)
@@ -163,16 +166,41 @@ if(F2DOCK_ENABLE_F3DOCK_EXPERIMENTAL)
       target_compile_definitions(f3dock_science_stack INTERFACE F2DOCK_HAVE_LAPACK=1)
     endif()
 
-    find_package(PkgConfig QUIET)
-    if(PKG_CONFIG_FOUND)
-      pkg_check_modules(NFFT QUIET IMPORTED_TARGET nfft3)
-      if(NFFT_FOUND)
-        target_link_libraries(f3dock_science_stack INTERFACE PkgConfig::NFFT)
-        target_compile_definitions(f3dock_science_stack INTERFACE F2DOCK_HAVE_NFFT=1)
-        message(STATUS "F2Dock: NFFT3 ${NFFT_VERSION} detected via pkg-config; F2DOCK_HAVE_NFFT enabled")
-      else()
-        message(STATUS "F2Dock: NFFT3 not found via pkg-config; F2DOCK_HAVE_NFFT disabled")
+    # NFFT3 is GPL-2.0-or-later (its own COPYING), so linking it makes the
+    # binary a combined work under the GPL rather than F2Dock's LGPL-2.1 --
+    # exactly like FFTW, and it is selected the same way: never by discovery.
+    # This used to link NFFT3 into every build whose machine happened to have
+    # it on pkg-config's path, silently and without the licence banner
+    # counting it. Nothing in the tree calls NFFT3 yet either
+    # (f3dock::nfft::FastGaussianSum::evaluate falls back to the direct
+    # evaluator and is_accelerated() returns false), so the default build loses
+    # nothing by not linking it.
+    if(F2DOCK_ENABLE_NFFT)
+      find_package(PkgConfig QUIET)
+      if(NOT PKG_CONFIG_FOUND)
+        message(FATAL_ERROR
+          "F2DOCK_ENABLE_NFFT=ON needs pkg-config to locate NFFT3, and "
+          "pkg-config was not found.")
       endif()
+      pkg_check_modules(NFFT QUIET IMPORTED_TARGET nfft3)
+      if(NOT NFFT_FOUND)
+        message(FATAL_ERROR
+          "F2DOCK_ENABLE_NFFT=ON but NFFT3 was not found via pkg-config. "
+          "Install libnfft3 (and put its .pc file on PKG_CONFIG_PATH), or "
+          "leave F2DOCK_ENABLE_NFFT OFF.")
+      endif()
+      target_link_libraries(f3dock_science_stack INTERFACE PkgConfig::NFFT)
+      target_compile_definitions(f3dock_science_stack INTERFACE
+        F2DOCK_HAVE_NFFT=1 F2DOCK_WITH_NFFT=1)
+      message(WARNING
+        "F2Dock: NFFT3 ${NFFT_VERSION} linked by request "
+        "(F2DOCK_ENABLE_NFFT=ON). NFFT3 is GPL-2.0-or-later, so this binary "
+        "is a combined work under the GNU GPL v2 or later, not F2Dock's "
+        "LGPL-2.1. It reports itself as GPL at startup. See THIRD-PARTY.md.")
+    else()
+      message(STATUS
+        "F2Dock: NFFT3 not linked (default). Re-run with "
+        "-DF2DOCK_ENABLE_NFFT=ON to link it; it is GPL-2.0-or-later.")
     endif()
   endif()
 endif()
@@ -314,9 +342,11 @@ install(TARGETS ${_F2DOCK_INSTALL_TARGETS}
         RUNTIME DESTINATION bin)
 
 # Install data files needed at runtime
+# deg15.mtx is the rotation set every example parameter file names
+# (`rotFile deg15.mtx`), and it was the one rotation file not installed.
 install(FILES
   deg04.matrix deg06.matrix deg08.matrix deg10.matrix
-  deg12.matrix deg20.matrix
+  deg12.matrix deg15.mtx deg20.matrix
   DESTINATION share/F2Dock/data)
 
 # Install documentation and examples

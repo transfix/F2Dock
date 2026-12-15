@@ -32,7 +32,7 @@
   F2DOCK_FFT_PROVIDER_FFTW selects FFTW itself and maps these straight onto it,
   as before. It is OPT-IN: FFTW is GPL-2.0-or-later, so that build produces a
   GPL binary rather than an LGPL-2.1 one. Every other provider goes through
-  cvc::fft (see fft_provider.h), which deliberately keeps FFTW's semantics --
+  f2dock::fft (see fft_provider.h), which deliberately keeps FFTW's semantics --
   unnormalised both ways, half-complex r2c layout, plans that capture their
   buffers -- so the choice of provider is not a change in behaviour.
 */
@@ -81,18 +81,18 @@
 
 #include "fft-utils/fft_provider.h"
 
-#define FFTW_DATA_TYPE cvc::fft::real
-#define FFTW_complex cvc::fft::complex
-#define FFTW_plan cvc::fft::plan
-#define FFTW_execute cvc::fft::execute
-#define FFTW_free cvc::fft::release
-#define FFTW_malloc cvc::fft::alloc
-#define FFTW_plan_dft_1d cvc::fft::dft_1d
-#define FFTW_plan_dft_2d cvc::fft::dft_2d
-#define FFTW_plan_dft_3d cvc::fft::dft_3d
-#define FFTW_plan_dft_r2c_3d cvc::fft::dft_r2c_3d
-#define FFTW_plan_dft_c2r_3d cvc::fft::dft_c2r_3d
-#define FFTW_destroy_plan cvc::fft::destroy
+#define FFTW_DATA_TYPE f2dock::fft::real
+#define FFTW_complex f2dock::fft::complex
+#define FFTW_plan f2dock::fft::plan
+#define FFTW_execute f2dock::fft::execute
+#define FFTW_free f2dock::fft::release
+#define FFTW_malloc f2dock::fft::alloc
+#define FFTW_plan_dft_1d f2dock::fft::dft_1d
+#define FFTW_plan_dft_2d f2dock::fft::dft_2d
+#define FFTW_plan_dft_3d f2dock::fft::dft_3d
+#define FFTW_plan_dft_r2c_3d f2dock::fft::dft_r2c_3d
+#define FFTW_plan_dft_c2r_3d f2dock::fft::dft_c2r_3d
+#define FFTW_destroy_plan f2dock::fft::destroy
 
 /*
   Deliberately NOT defined here: FFTW_plan_many_dft, FFTW_execute_dft and the

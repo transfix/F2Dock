@@ -1756,9 +1756,11 @@ bool setParamFromFile(PARAMS_IN *p, char *paramFile) {
 #else
           printf("Error: nfftAccelerate=true requested but this F2Dock "
                  "build was configured without NFFT support "
-                 "(F2DOCK_HAVE_NFFT undefined). Rebuild with the optional "
-                 "f3dock_science_stack enabled and libnfft3 available, or "
-                 "set nfftAccelerate=false.\n");
+                 "(F2DOCK_HAVE_NFFT undefined). Rebuild with "
+                 "-DF2DOCK_ENABLE_NFFT=ON and libnfft3 on PKG_CONFIG_PATH -- "
+                 "note that NFFT3 is GPL-2.0-or-later, so that build is a "
+                 "combined work under the GPL -- or set "
+                 "nfftAccelerate=false.\n");
           return false;
 #endif
         } else if (strcasecmp(val, "false") == 0) {
@@ -2672,10 +2674,10 @@ int main(int argc, char *argv[]) {
          pr.nfftAccelerate ? "on" : "off", nfft_available ? "yes" : "no",
          nfft_active ? "yes" : "no");
 
-  // Same three axes for the two optional GPL modules, so a run log records
+  // Same three axes for the optional GPL modules, so a run log records
   // which FFT path and provider actually executed and whether this binary is
-  // the plain LGPL build or the combined GPL one. Linking FFTW makes it GPL
-  // even with both modules off. See THIRD-PARTY.md.
+  // the plain LGPL build or the combined GPL one. Linking FFTW or NFFT3
+  // makes it GPL even with both vendored modules off. See THIRD-PARTY.md.
 #ifdef F2DOCK_WITH_SPARSEFFT
   const bool sparsefft_available = true;
 #else
@@ -2686,13 +2688,22 @@ int main(int argc, char *argv[]) {
 #else
   const bool libicp_available = false;
 #endif
-  const bool build_is_gpl =
-      sparsefft_available || libicp_available || cvc::fft::provider_is_gpl();
-  printf("GPL components: sparseFFT=%s libicp=%s (build licence: %s)\n",
+  // NFFT3 is a linked library rather than a vendored tree, but it is
+  // GPL-2.0-or-later like the two of them, so it counts the same way.
+#ifdef F2DOCK_WITH_NFFT
+  const bool nfft_linked = true;
+#else
+  const bool nfft_linked = false;
+#endif
+  const bool build_is_gpl = sparsefft_available || libicp_available ||
+                            nfft_linked || f2dock::fft::provider_is_gpl();
+  printf("GPL components: sparseFFT=%s libicp=%s nfft3=%s (build licence: "
+         "%s)\n",
          sparsefft_available ? "yes" : "no", libicp_available ? "yes" : "no",
+         nfft_linked ? "yes" : "no",
          build_is_gpl ? "GPL-2.0-or-later" : "LGPL-2.1-only");
   printf("FFT path: %s, provider %s\n", pr.useSparseFFT ? "sparse" : "dense",
-         cvc::fft::provider_name());
+         f2dock::fft::provider_name());
 
   // F3Dock mode: enumerate hinge/shear flex states up front so the FFT
   // scoring loop can iterate `pr.flexStates` unconditionally. With no
