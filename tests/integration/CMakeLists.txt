@@ -4,14 +4,23 @@ find_package(Python3 COMPONENTS Interpreter REQUIRED)
 
 # This test is intentionally optional because it runs a full docking workflow
 # and can take significantly longer than unit tests.
+# STATES, for a multi-state (F3Dock flex or domain sampling) case, lists the
+# per-state output files the run produces, by the tag dockingMain appends to
+# outFile: `f<flex index>d<domain index>`. Each state's table is then compared
+# against its own baseline, `<expected stem>.<tag>.txt`. Without STATES the
+# case is single-state and compares EXPECTED itself.
 function(add_f2dock_integration_case case_name)
-  cmake_parse_arguments(ARG "ALLOW_GENERATE_BASELINE" "INPUT;EXPECTED;ROWS;ABS_TOL;REL_TOL" "" ${ARGN})
+  cmake_parse_arguments(ARG "ALLOW_GENERATE_BASELINE" "INPUT;EXPECTED;ROWS;ABS_TOL;REL_TOL" "STATES" ${ARGN})
 
   if(NOT EXISTS "${ARG_INPUT}")
     message(FATAL_ERROR "Missing integration input file: ${ARG_INPUT}")
   endif()
   if(ARG_ALLOW_GENERATE_BASELINE)
     set(_allow_generate ON)
+  elseif(ARG_STATES)
+    # The per-state baselines are checked by the runner, which knows how to
+    # derive each one's name from EXPECTED.
+    set(_allow_generate OFF)
   else()
     if(NOT EXISTS "${ARG_EXPECTED}")
       message(FATAL_ERROR "Missing integration expected output: ${ARG_EXPECTED}")
@@ -32,6 +41,7 @@ function(add_f2dock_integration_case case_name)
       -DABS_TOL=${ARG_ABS_TOL}
       -DREL_TOL=${ARG_REL_TOL}
       -DALLOW_GENERATE_BASELINE=${_allow_generate}
+      -DSTATE_TAGS=${ARG_STATES}
       -DPYTHON_EXECUTABLE=${Python3_EXECUTABLE}
       -P ${CMAKE_CURRENT_SOURCE_DIR}/RunAndCompareF2Dock.cmake
   )
@@ -61,17 +71,25 @@ add_f2dock_integration_case(
 )
 
 # Phase 3 F3Dock multi-state regression: same complex as 1A2K but with
-# the F3Dock outer flex-state loop enabled (one z-axis hinge, two
-# non-zero steps -> 3 states total including identity). Verifies that
-# dockingMain is correctly re-entered once per state, that A-side
+# the F3Dock outer flex-state loop enabled. The input's
+# "flexHingeAxis ... 0.0 0.0872664626 2" is a two-step sweep about one
+# z-axis hinge -- 0 deg and 5 deg, so two states, not three. Verifies
+# that dockingMain is correctly re-entered once per state, that A-side
 # (receptor) coordinates are perturbed per state, and that pose
-# records are tagged with the originating flex state id. The
-# committed baseline encodes the expected three per-state result
-# tables in sequence.
+# records are tagged with the originating flex state id.
+#
+# One baseline per state. There used to be a single baseline said to hold
+# "the expected three per-state result tables in sequence", but it held one
+# table: dockingMain opened outFile with "w" once per state, so a run kept
+# only the last state's. State f0 is the identity hinge, and its table now
+# matches the rigid 1A2K case's baseline, which is the check that each state
+# starts from the coordinates the caller passed rather than the ones the
+# state before it centred.
 add_f2dock_integration_case(
   1A2K_flex
   INPUT    "${CMAKE_CURRENT_SOURCE_DIR}/inputs/1A2K_flex_smoke.inp"
   EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/expected/1A2K_flex_smoke_out.txt"
+  STATES   f0d0 f1d0
   ROWS     50
   ABS_TOL  1e-3
   REL_TOL  1e-5
@@ -85,13 +103,13 @@ add_f2dock_integration_case(
 #     once per (flex_state, domain_state) pair (here 1 x 2 = 2 states)
 #   * DomainPartition::apply mutates the rotated child domain's atoms
 #     before each FFT pass while the root domain remains fixed
-#   * pose rows from non-identity domain states diverge from the
-#     identity-state results (visible in the committed baseline as
-#     two distinct per-state result tables)
+#   * pose rows from the non-identity domain state diverge from the
+#     identity-state results (the two per-state baselines differ)
 add_f2dock_integration_case(
   1A2K_domain
   INPUT    "${CMAKE_CURRENT_SOURCE_DIR}/inputs/1A2K_domain_smoke.inp"
   EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/expected/1A2K_domain_smoke_out.txt"
+  STATES   f0d0 f0d1
   ROWS     50
   ABS_TOL  1e-3
   REL_TOL  1e-5

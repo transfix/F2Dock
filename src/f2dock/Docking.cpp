@@ -26,6 +26,7 @@
 #include "f2dock/IcpRefine.h"
 #include "f3dock/DockMode.h"
 #include "f3dock/flex/FlexApply.h"
+#include <string>
 #include <vector>
 
 using CCVOpenGLMath::Matrix;
@@ -4546,7 +4547,10 @@ void printInputParamters(PARAMS_IN *pr, FILE *fp)
           pr->movingMoleculeSCImRaw);
   fprintf(fp, (char *)"# \t movingMoleculeElecReRaw = %s\n",
           pr->movingMoleculeElecReRaw);
-  fprintf(fp, (char *)"# \t outputFilename = %s\n", pr->outputFilename);
+  fprintf(fp, (char *)"# \t outputFilename = %s\n",
+          pr->outputFilenameForState.empty()
+              ? pr->outputFilename
+              : pr->outputFilenameForState.c_str());
 
   fprintf(fp, (char *)"#\n");
   fprintf(fp, (char *)"#\n");
@@ -6400,7 +6404,103 @@ void initHBondFilter(PARAMS_IN *pr) {
 #endif
 }
 
+// How many states this job runs: the F3Dock flex and domain state vectors,
+// each counted as one when its sampling is off, so a rigid F2Dock run is a
+// single state. runFlexStates iterates the cross product of the two.
+static void jobStateCounts(const PARAMS_IN *pr, std::size_t *numFlexStates,
+                           std::size_t *numDomainStates) {
+  const bool f3 = pr->dockMode == static_cast<int>(f3dock::DockMode::kF3Dock);
+
+  *numFlexStates =
+      (f3 && !pr->flexStates.empty()) ? pr->flexStates.size() : (std::size_t)1;
+  *numDomainStates = (f3 && !pr->domainStates.empty()) ? pr->domainStates.size()
+                                                       : (std::size_t)1;
+}
+
+// The output file for one state. A single-state job writes `outFile` itself,
+// so every rigid run's output path is exactly what it was. A multi-state job
+// tags each state's file with its flex and domain indices --
+// `1A2K_out.txt` becomes `1A2K_out.f0d0.txt`, `1A2K_out.f1d0.txt`, ... --
+// because the file used to be opened with "w" once per state, so a run kept
+// only the last state's pose table.
+//
+// One file per state rather than one file holding several tables: each file
+// stays a well-formed .out table (one `INPUT PARAMETERS` header, one
+// `OUTPUT FORMAT` line, one block of 32-column rows), which is what the
+// legacy readers and F2Dock's own FilterOutput expect.
+static std::string stateOutputFilename(const char *outputFilename,
+                                       int flexIndex, int domainIndex,
+                                       bool multiState) {
+  const std::string name = (outputFilename != NULL) ? outputFilename : "";
+
+  if (!multiState)
+    return name;
+
+  const std::string tag =
+      ".f" + std::to_string(flexIndex) + "d" + std::to_string(domainIndex);
+
+  // Insert the tag before the extension, if the last component has one.
+  const std::string::size_type slash = name.find_last_of("/\\");
+  const std::string::size_type dot = name.find_last_of('.');
+
+  if ((dot == std::string::npos) ||
+      ((slash != std::string::npos) && (dot < slash)))
+    return name + tag;
+
+  return name.substr(0, dot) + tag + name.substr(dot);
+}
+
 int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
+  // center() below translates the caller's coordinate arrays in place, and a
+  // multi-state run calls dockingMain once per state. The receptor is spared
+  // that only while a flex or domain state is active (those swap in a working
+  // copy), and the ligand never is -- so state N used to start from the
+  // coordinates state N-1 had centred, and reported its translations relative
+  // to them. Snapshot both molecules as the caller passed them and put them
+  // back on every return path, so every state docks the same input.
+  struct CallerCoordinatesGuard {
+    double *xA, *yA, *zA, *xB, *yB, *zB;
+    std::size_t nA, nB;
+    std::vector<double> savedA[3], savedB[3];
+
+    static void save(const double *x, const double *y, const double *z,
+                     std::size_t n, std::vector<double> *into) {
+      if ((n < 1) || (x == NULL) || (y == NULL) || (z == NULL))
+        return;
+
+      into[0].assign(x, x + n);
+      into[1].assign(y, y + n);
+      into[2].assign(z, z + n);
+    }
+
+    // memcpy rather than std::copy: <algorithm> cannot be included here,
+    // because fftwPrecision.h has a function-like `transform` macro that
+    // collides with std::transform.
+    static void restore(double *x, double *y, double *z, std::size_t n,
+                        const std::vector<double> *from) {
+      if (from[0].size() != n)
+        return;
+
+      memcpy(x, from[0].data(), n * sizeof(double));
+      memcpy(y, from[1].data(), n * sizeof(double));
+      memcpy(z, from[2].data(), n * sizeof(double));
+    }
+
+    explicit CallerCoordinatesGuard(const PARAMS_IN *pr)
+        : xA(pr->xkAOrig), yA(pr->ykAOrig), zA(pr->zkAOrig), xB(pr->xkBOrig),
+          yB(pr->ykBOrig), zB(pr->zkBOrig),
+          nA((pr->numCentersA > 0) ? (std::size_t)pr->numCentersA : 0),
+          nB((pr->numCentersB > 0) ? (std::size_t)pr->numCentersB : 0) {
+      save(xA, yA, zA, nA, savedA);
+      save(xB, yB, zB, nB, savedB);
+    }
+
+    ~CallerCoordinatesGuard() {
+      restore(xA, yA, zA, nA, savedA);
+      restore(xB, yB, zB, nB, savedB);
+    }
+  } callerCoordinates(pr);
+
   int interpFuncExtent;
   double scale;
   if (!computeGridParameters(pr, &interpFuncExtent, &scale))
@@ -6503,6 +6603,12 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
 
   int numThreads = pr->numThreads;
   char *outputFilename = pr->outputFilename;
+
+  std::size_t numFlexStates = 1, numDomainStates = 1;
+  jobStateCounts(pr, &numFlexStates, &numDomainStates);
+  pr->outputFilenameForState = stateOutputFilename(
+      outputFilename, pr->activeFlexStateIndex, pr->activeDomainStateIndex,
+      (numFlexStates * numDomainStates) > 1);
   double blobbiness = pr->blobbiness;
   bool smoothSkin = (bool)pr->smoothSkin;
   bool rotateVolume = (bool)pr->rotateVolume;
@@ -7115,7 +7221,16 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
   }
 
   // report peak
-  FILE *fpOpt = fopen(outputFilename, "w");
+  const char *stateOutput = pr->outputFilenameForState.c_str();
+  FILE *fpOpt = fopen(stateOutput, "w");
+
+  if (fpOpt == NULL) {
+    printf("Error: failed to open output file %s!\n", stateOutput);
+    return -1;
+  }
+
+  printf("Writing this state's results to %s\n", stateOutput);
+
   printInputParamters(pr, fpOpt);
 
   // read molecules
@@ -8343,14 +8458,15 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
 // The per-iteration savings come from skipping (1) and (3) on
 // states > 0.
 static int runFlexStates(PARAMS_IN *pr, bool scoreUntransformed) {
-  const bool f3 = pr->dockMode == static_cast<int>(f3dock::DockMode::kF3Dock);
-  const std::size_t n_flex_states = (f3 && !pr->flexStates.empty())
-                                        ? pr->flexStates.size()
-                                        : static_cast<std::size_t>(1);
-  const std::size_t n_domain_states = (f3 && !pr->domainStates.empty())
-                                          ? pr->domainStates.size()
-                                          : static_cast<std::size_t>(1);
+  std::size_t n_flex_states = 1, n_domain_states = 1;
+  jobStateCounts(pr, &n_flex_states, &n_domain_states);
   const bool log_states = (n_flex_states * n_domain_states) > 1;
+
+  if (log_states)
+    printf("\nRunning %zu state(s); each writes its own pose table, named "
+           "after %s with the state's indices.\n",
+           n_flex_states * n_domain_states,
+           (pr->outputFilename != NULL) ? pr->outputFilename : "outFile");
   for (std::size_t s = 0; s < n_flex_states; ++s) {
     pr->activeFlexStateIndex = static_cast<int>(s);
     for (std::size_t d = 0; d < n_domain_states; ++d) {
