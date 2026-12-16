@@ -9,8 +9,11 @@ find_package(Python3 COMPONENTS Interpreter REQUIRED)
 # outFile: `f<flex index>d<domain index>`. Each state's table is then compared
 # against its own baseline, `<expected stem>.<tag>.txt`. Without STATES the
 # case is single-state and compares EXPECTED itself.
+# THREADS, when given, overrides the input's own `numThreads`, so a case can
+# re-run an existing input on several threads against the same baseline
+# without a second copy of the input.
 function(add_f2dock_integration_case case_name)
-  cmake_parse_arguments(ARG "ALLOW_GENERATE_BASELINE" "INPUT;EXPECTED;ROWS;ABS_TOL;REL_TOL" "STATES" ${ARGN})
+  cmake_parse_arguments(ARG "ALLOW_GENERATE_BASELINE" "INPUT;EXPECTED;ROWS;ABS_TOL;REL_TOL;THREADS" "STATES" ${ARGN})
 
   if(NOT EXISTS "${ARG_INPUT}")
     message(FATAL_ERROR "Missing integration input file: ${ARG_INPUT}")
@@ -42,6 +45,7 @@ function(add_f2dock_integration_case case_name)
       -DREL_TOL=${ARG_REL_TOL}
       -DALLOW_GENERATE_BASELINE=${_allow_generate}
       -DSTATE_TAGS=${ARG_STATES}
+      -DTHREADS=${ARG_THREADS}
       -DPYTHON_EXECUTABLE=${Python3_EXECUTABLE}
       -P ${CMAKE_CURRENT_SOURCE_DIR}/RunAndCompareF2Dock.cmake
   )
@@ -65,6 +69,38 @@ add_f2dock_integration_case(
   1A2K
   INPUT    "${CMAKE_CURRENT_SOURCE_DIR}/inputs/1A2K_smoke.inp"
   EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/expected/1A2K_smoke_out.txt"
+  ROWS     50
+  ABS_TOL  1e-3
+  REL_TOL  1e-5
+)
+
+# The same two complexes on four threads, against the same baselines. Every
+# golden ran on one thread while four is both the built-in default
+# (`pr.numThreads = 4`) and what all five shipped example parameter files ask
+# for, so the path users actually take was the one path never checked.
+#
+# They share the single-threaded baselines deliberately: the claim under test
+# is that thread count does not change results beyond the tolerances, not that
+# four threads has results of its own. Measured on this pair, four threads is
+# byte-identical run to run and differs from one thread only in the last
+# printed digit -- `58.94757` against `58.94756`, and the sign of a printed
+# zero. `numThreads` is clamped only to the rotation count, never to the
+# machine's core count, so the partition is the same on every runner.
+add_f2dock_integration_case(
+  1ACB_threads
+  INPUT    "${CMAKE_CURRENT_SOURCE_DIR}/inputs/1ACB_smoke.inp"
+  EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/expected/1ACB_smoke_out.txt"
+  THREADS  4
+  ROWS     50
+  ABS_TOL  1e-3
+  REL_TOL  1e-5
+)
+
+add_f2dock_integration_case(
+  1A2K_threads
+  INPUT    "${CMAKE_CURRENT_SOURCE_DIR}/inputs/1A2K_smoke.inp"
+  EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/expected/1A2K_smoke_out.txt"
+  THREADS  4
   ROWS     50
   ABS_TOL  1e-3
   REL_TOL  1e-5

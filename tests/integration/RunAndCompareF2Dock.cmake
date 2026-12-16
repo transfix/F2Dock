@@ -38,6 +38,9 @@ endif()
 if(NOT DEFINED STATE_TAGS)
   set(STATE_TAGS "")
 endif()
+if(NOT DEFINED THREADS)
+  set(THREADS "")
+endif()
 
 # `<stem>.<tag><ext>`, the same insertion dockingMain's stateOutputFilename()
 # makes.
@@ -62,6 +65,23 @@ endforeach()
 
 file(READ "${INPUT_TEMPLATE}" input_text)
 string(REGEX REPLACE "outFile[ \t]+[^\r\n]+" "outFile ${actual_output}" input_text "${input_text}")
+
+# THREADS, when set, overrides the template's `numThreads`, so one input file
+# serves both the single-threaded case and its multithreaded twin instead of
+# two copies that can drift apart. numThreads is clamped only to the rotation
+# count (F2Dock.cpp), never to the machine's core count, so the work
+# partition -- and with it the summation order -- is fixed by this number
+# alone and does not vary with the runner.
+if(NOT THREADS STREQUAL "")
+  if(NOT input_text MATCHES "numThreads[ \t]+[0-9]+")
+    message(FATAL_ERROR
+      "THREADS=${THREADS} was given but ${INPUT_TEMPLATE} has no numThreads "
+      "line to override.")
+  endif()
+  string(REGEX REPLACE "numThreads[ \t]+[0-9]+" "numThreads ${THREADS}"
+         input_text "${input_text}")
+endif()
+
 file(WRITE "${temp_input}" "${input_text}")
 
 execute_process(
