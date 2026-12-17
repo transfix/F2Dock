@@ -73,6 +73,12 @@ if(TARGET f3dock_science_stack)
 endif()
 
 
+# The unit tests compile Docking.cpp directly so they can run two docking
+# jobs in one process; that needs the engine's own link set. Once F1 extracts
+# libf2dock they link the library instead and this goes away.
+set(F2DOCK_ENGINE_LINK_LIBS "${F2DOCK_LINK_LIBS}"
+    CACHE INTERNAL "F2Dock engine link libraries, for the unit tests")
+
 ADD_EXECUTABLE (F2Dock ${SOURCE_FILES} ${INCLUDE_FILES})
 
 

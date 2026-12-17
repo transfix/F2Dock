@@ -156,3 +156,19 @@ add_executable(test_dock_mode test_dock_mode.cpp)
 target_include_directories(test_dock_mode PRIVATE ${F2DOCK_INC})
 target_link_libraries(test_dock_mode PRIVATE GTest::gtest_main)
 gtest_discover_tests(test_dock_mode)
+# -- Per-job engine state (F1) --
+# Two docking jobs in one process must not share the rotation cursor, the
+# pose-queue bookkeeping or the adaptive cutoff accumulators; every one of
+# them used to be a file-scope global or a function-local static. The engine
+# is still only an executable, so the test compiles its translation units in
+# directly. When F1 extracts libf2dock, this links the library instead.
+f2dock_add_test(test_dock_context
+  SOURCES test_dock_context.cpp
+          ${CMAKE_SOURCE_DIR}/src/f2dock/Docking.cpp
+          ${CMAKE_SOURCE_DIR}/src/f2dock/TopValues.cpp
+          ${CMAKE_SOURCE_DIR}/src/f2dock/ValuePosition3D.cpp
+          ${CMAKE_SOURCE_DIR}/src/f2dock/IcpRefine.cpp
+  LIBS ${F2DOCK_ENGINE_LINK_LIBS}
+)
+target_include_directories(test_dock_context
+  PRIVATE ${CMAKE_SOURCE_DIR}/inc/f2dock)

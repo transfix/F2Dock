@@ -107,6 +107,34 @@ typedef struct {
   double maxRatio, upScale;
 } CURVATURE_GRID;
 
+// Per-job state for one docking run. Every field here was a file-scope global
+// or a function-local static, which made the engine one job per process: a
+// second job in the same process inherited the first one's rotation cursor,
+// pose-queue bookkeeping and cutoff accumulators. F1 runs the engine as a
+// library, so each job owns its own.
+typedef struct {
+  // The rotation server the worker threads draw from.
+  pthread_mutex_t rotLock;
+  int curRotation;
+  int maxRotation;
+  int processedRotations;
+
+  // The pose queues the filter threads draw from and write to.
+  pthread_mutex_t inLock;
+  pthread_mutex_t outLock;
+  int queueCount;
+  int queueMax;
+
+  // The adaptive pseudo-Gsol cutoff. This lock guards the three accumulators
+  // and pseudoGsolCutoff together. It used to guard only pseudoGsolCutoff
+  // while the accumulators were static, so two jobs in one process took
+  // separate locks over shared data, and cutoffMaxAttempts was never reset
+  // between runs -- a job's adaptation rate depended on the ones before it.
+  pthread_mutex_t pseudoGsolLock;
+  int cutoffAttempts;
+  double cutoffSum;
+  int cutoffMaxAttempts;
+} DOCK_CONTEXT;
 // this structure is used in main to store arguments
 typedef struct {
   // computevdw and vdwSmoothWidth were commented out out since the vdw scores
@@ -387,8 +415,6 @@ typedef struct {
 
   pseudoGsol *pGsol;
 
-  pthread_mutex_t pseudoGsolLock;
-
 #ifdef LIBMOL_FOUND
   bool applyHbondFilter; // if set to true, on-the-fly filtering based on hbond
                          // energy is performed
@@ -541,6 +567,10 @@ typedef struct {
   // have `F2DOCK_HAVE_NFFT` defined, so misconfigured inputs fail
   // fast instead of silently running the non-accelerated path.
   bool nfftAccelerate;
+
+  // Per-job mutable state; see DOCK_CONTEXT. Reset by initRotationServer()
+  // and initPseudoGsolFilter() at the start of each run.
+  DOCK_CONTEXT ctx;
 
 } PARAMS_IN;
 

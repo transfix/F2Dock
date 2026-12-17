@@ -44,15 +44,6 @@ using CCVOpenGLMath::Vector;
 #define M_PI 3.14159265358979323846
 #endif
 
-// variables for the rotation server for pthreads
-pthread_mutex_t rotLock;
-int curRotation = 0, maxRotation = 0, processedRotations = 0;
-
-// priority queue locks for filtering
-pthread_mutex_t globalInLock, globalOutLock;
-
-// int *curRotation, *maxRotation, processedRotations = 0;
-
 extern "C" {
 void test1(int i) { printf(" GOT: %d\n", i); }
 
@@ -2759,8 +2750,9 @@ void printIntermediateStats(FILE *fp, int rmsdToReport, int rmsdGood,
   f_printf(fp,
            std::format(
                "\n# number of rotation matrices processed = {} ( {:.2f}% )\n# ",
-               processedRotations,
-               (processedRotations * 100.0) / pr->pri->numberOfRotations));
+               pr->pri->ctx.processedRotations,
+               (pr->pri->ctx.processedRotations * 100.0) /
+                   pr->pri->numberOfRotations));
 
   fprintf(fp, (char *)"\n# START PEAKS");
 
@@ -3208,18 +3200,19 @@ void printUntransformedScore(FILE *fp, PARAMS *pr) {
 
 int nextRotation(PARAMS *pr) {
   int nextRot = -1;
+  DOCK_CONTEXT *ctx = &(pr->pri->ctx);
 
-  pthread_mutex_lock(&rotLock);
+  pthread_mutex_lock(&(ctx->rotLock));
   if (pr->pri->pruneAngle > 0) {
-    while ((curRotation < maxRotation) &&
-           (pr->pri->rotGraph[curRotation].badNode))
-      curRotation++;
+    while ((ctx->curRotation < ctx->maxRotation) &&
+           (pr->pri->rotGraph[ctx->curRotation].badNode))
+      ctx->curRotation++;
   }
-  if (curRotation < maxRotation) {
-    nextRot = curRotation++;
-    processedRotations++;
+  if (ctx->curRotation < ctx->maxRotation) {
+    nextRot = ctx->curRotation++;
+    ctx->processedRotations++;
   }
-  pthread_mutex_unlock(&rotLock);
+  pthread_mutex_unlock(&(ctx->rotLock));
 
   return nextRot;
 }
@@ -3269,18 +3262,18 @@ void markBadRotGraphNodes(int k, PARAMS *pr) {
   if (pr->pri->pruneAngle <= 0)
     return;
 
-  pthread_mutex_lock(&rotLock);
+  pthread_mutex_lock(&(pr->pri->ctx.rotLock));
   for (int i = pr->pri->rotGraph[k].startNeighbors;
        i <= pr->pri->rotGraph[k].endNeighbors; i++)
     pr->pri->rotGraph[pr->pri->rotNeighbors[i]].badNode = true;
-  pthread_mutex_unlock(&rotLock);
+  pthread_mutex_unlock(&(pr->pri->ctx.rotLock));
 }
 
-void initRotationServer(int numRot, int numThreads) {
-  pthread_mutex_init(&rotLock, NULL);
-  curRotation = 0;
-  processedRotations = 0;
-  maxRotation = numRot;
+void initRotationServer(PARAMS_IN *pri, int numRot, int numThreads) {
+  pthread_mutex_init(&(pri->ctx.rotLock), NULL);
+  pri->ctx.curRotation = 0;
+  pri->ctx.processedRotations = 0;
+  pri->ctx.maxRotation = numRot;
 }
 
 // void initRotationServer( int numRot, int numThreads )
@@ -4605,51 +4598,50 @@ void printInputParamters(PARAMS_IN *pr, FILE *fp)
   fprintf(fp, (char *)"#\n");
 }
 
-int getFromGlobalIn(TopValues *globalIn, ValuePosition3D &sol, bool setVars,
-                    int maxCount) {
-  static int count = 0;
-  static int cmax = globalIn->getCurrentNumberOfPositions();
+int getFromGlobalIn(PARAMS_IN *pri, TopValues *globalIn, ValuePosition3D &sol,
+                    bool setVars, int maxCount) {
+  DOCK_CONTEXT *ctx = &(pri->ctx);
 
   int retVal = 0;
 
   if (setVars) {
-    count = 0;
-    cmax = globalIn->getCurrentNumberOfPositions();
+    ctx->queueCount = 0;
+    ctx->queueMax = globalIn->getCurrentNumberOfPositions();
 
-    if (maxCount < cmax)
-      cmax = maxCount;
+    if (maxCount < ctx->queueMax)
+      ctx->queueMax = maxCount;
 
-    pthread_mutex_init(&globalInLock, NULL);
+    pthread_mutex_init(&(ctx->inLock), NULL);
   } else {
-    pthread_mutex_lock(&globalInLock);
+    pthread_mutex_lock(&(ctx->inLock));
 
-    if (count == cmax)
+    if (ctx->queueCount == ctx->queueMax)
       retVal = 0;
     else {
       if (globalIn->extractMin(sol)) {
         retVal = globalIn->getCurrentNumberOfPositions() + 1;
-        count++;
+        ctx->queueCount++;
       }
     }
 
-    pthread_mutex_unlock(&globalInLock);
+    pthread_mutex_unlock(&(ctx->inLock));
   }
 
   return retVal;
 }
 
-bool insertIntoGlobalOut(TopValues *globalOut, ValuePosition3D &sol,
-                         bool setVars) {
+bool insertIntoGlobalOut(PARAMS_IN *pri, TopValues *globalOut,
+                         ValuePosition3D &sol, bool setVars) {
   bool retVal = true;
 
   if (setVars) {
-    pthread_mutex_init(&globalOutLock, NULL);
+    pthread_mutex_init(&(pri->ctx.outLock), NULL);
   } else {
-    pthread_mutex_lock(&globalOutLock);
+    pthread_mutex_lock(&(pri->ctx.outLock));
 
     retVal = globalOut->updateTopValues(sol);
 
-    pthread_mutex_unlock(&globalOutLock);
+    pthread_mutex_unlock(&(pri->ctx.outLock));
   }
 
   return retVal;
@@ -4659,7 +4651,8 @@ void applyFilters(FILTER_PARAMS *pr) {
   ValuePosition3D sol;
   int retVal;
 
-  while ((retVal = getFromGlobalIn(pr->TopValuesIn, sol, false, 0)) > 0) {
+  while ((retVal = getFromGlobalIn(pr->pri, pr->TopValuesIn, sol, false, 0)) >
+         0) {
     printf("# \n# THREAD = %d, SOL = %d\n# \n", pr->threadID, retVal);
     fflush(stdout);
 
@@ -4792,7 +4785,7 @@ void applyFilters(FILTER_PARAMS *pr) {
                      /*+ pr->pri->dispersionWeight * delDispE*/) *
                     pr->functionScaleFactor);
 
-    insertIntoGlobalOut(pr->TopValuesOut, sol, false);
+    insertIntoGlobalOut(pr->pri, pr->TopValuesOut, sol, false);
   }
 }
 
@@ -4814,9 +4807,9 @@ void filterPoses(PARAMS *params, TopValues *globalIn, TopValues *globalOut,
 
   ValuePosition3D sol;
 
-  getFromGlobalIn(globalIn, sol, true, pr->numberOfPositions);
+  getFromGlobalIn(pr, globalIn, sol, true, pr->numberOfPositions);
 
-  insertIntoGlobalOut(globalOut, sol, true);
+  insertIntoGlobalOut(pr, globalOut, sol, true);
 
   for (int i = 0; i < numThreads; i++) {
     prT[i].threadID = i + 1;
@@ -6228,41 +6221,41 @@ void initLJFilter(PARAMS_IN *pr, fastLJ **ljFilter) {
 
 bool updatePseudoGsolCutoff(PARAMS_IN *pr, double pseudoGsol) {
   double factor = 4, maxVal = pr->hydroRatioTolerance;
-  static int numAttempts = 0;
-  static double sum = 0;
-  static int maxAttempts = 0;
+  DOCK_CONTEXT *ctx = &(pr->ctx);
   bool filtered = false;
 
-  pthread_mutex_lock(&(pr->pseudoGsolLock));
-
-  //   numAttempts++;
-  //   sum += pseudoGsol;
-  //   if ( pseudoGsol < pr->pseudoGsolCutoff * ( sum / numAttempts ) ) filtered
-  //   = true;
+  pthread_mutex_lock(&(ctx->pseudoGsolLock));
 
   if (pseudoGsol < pr->pseudoGsolCutoff)
     filtered = true;
   else if ((pseudoGsol <= maxVal) &&
            (pseudoGsol > factor * pr->pseudoGsolCutoff)) {
     //             pr->pseudoGsolCutoff = pseudoGsol / factor;
-    numAttempts++;
-    sum += pseudoGsol;
+    ctx->cutoffAttempts++;
+    ctx->cutoffSum += pseudoGsol;
 
-    if (numAttempts > maxAttempts) {
-      pr->pseudoGsolCutoff = (sum / numAttempts) / factor;
-      numAttempts = 0;
-      sum = 0;
-      maxAttempts += 2;
+    if (ctx->cutoffAttempts > ctx->cutoffMaxAttempts) {
+      pr->pseudoGsolCutoff = (ctx->cutoffSum / ctx->cutoffAttempts) / factor;
+      ctx->cutoffAttempts = 0;
+      ctx->cutoffSum = 0;
+      ctx->cutoffMaxAttempts += 2;
     }
   }
 
-  pthread_mutex_unlock(&(pr->pseudoGsolLock));
+  pthread_mutex_unlock(&(ctx->pseudoGsolLock));
 
   return filtered;
 }
 
 void initPseudoGsolFilter(PARAMS_IN *pr) {
-  pthread_mutex_init(&(pr->pseudoGsolLock), NULL);
+  pthread_mutex_init(&(pr->ctx.pseudoGsolLock), NULL);
+
+  // The accumulators were static, so cutoffMaxAttempts kept growing for the
+  // life of the process and a later job adapted at a rate set by the earlier
+  // ones. Each job now starts from zero.
+  pr->ctx.cutoffAttempts = 0;
+  pr->ctx.cutoffSum = 0;
+  pr->ctx.cutoffMaxAttempts = 0;
 
   int numCentersA = 0;
 
@@ -7814,7 +7807,7 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
   std::vector<PARAMS> prT(numThreads);
   std::vector<pthread_t> p(numThreads);
 
-  initRotationServer(numberOfRotations, numThreads);
+  initRotationServer(pr, numberOfRotations, numThreads);
 
   double functionScaleFactor = pow(numFreq * alpha, 6) / pr->scoreScaleUpFactor;
 
