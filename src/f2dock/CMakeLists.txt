@@ -73,13 +73,38 @@ if(TARGET f3dock_science_stack)
 endif()
 
 
-# The unit tests compile Docking.cpp directly so they can run two docking
-# jobs in one process; that needs the engine's own link set. Once F1 extracts
-# libf2dock they link the library instead and this goes away.
-set(F2DOCK_ENGINE_LINK_LIBS "${F2DOCK_LINK_LIBS}"
-    CACHE INTERNAL "F2Dock engine link libraries, for the unit tests")
+# -- libf2dock: the engine without its command line --
+#
+# F2Dock.cpp is the only translation unit here that defines main(), so
+# everything else is the engine proper. F1 needs it as a library: the stepper,
+# the in-process docking service (ROADMAP §3.2 F3) and the unit tests all link
+# it instead of recompiling its objects, and a second docking job in one
+# process is now a supported thing to do rather than an accident.
+#
+# The target is called f2dock-engine and the artifact libf2dock, because a
+# target named f2dock differs from the F2Dock executable only in case.
+set(F2DOCK_ENGINE_SOURCES ${SOURCE_FILES})
+list(REMOVE_ITEM F2DOCK_ENGINE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/F2Dock.cpp)
+list(LENGTH F2DOCK_ENGINE_SOURCES _f2dock_engine_count)
+if(_f2dock_engine_count EQUAL 0)
+  message(FATAL_ERROR
+    "No engine sources left after removing F2Dock.cpp: the glob or the file "
+    "name changed, and libf2dock would be empty.")
+endif()
 
-ADD_EXECUTABLE (F2Dock ${SOURCE_FILES} ${INCLUDE_FILES})
+ADD_LIBRARY (f2dock-engine STATIC ${F2DOCK_ENGINE_SOURCES} ${INCLUDE_FILES})
+
+set_target_properties(f2dock-engine PROPERTIES OUTPUT_NAME f2dock)
+
+# PUBLIC, so anything linking the engine gets its headers and its dependencies
+# without repeating them. The unit tests rely on this.
+target_include_directories(f2dock-engine PUBLIC
+  ${CMAKE_SOURCE_DIR}/inc
+  ${CMAKE_SOURCE_DIR}/inc/f2dock
+)
+TARGET_LINK_LIBRARIES(f2dock-engine PUBLIC ${F2DOCK_LINK_LIBS})
+
+ADD_EXECUTABLE (F2Dock F2Dock.cpp ${INCLUDE_FILES})
 
 
-TARGET_LINK_LIBRARIES(F2Dock ${F2DOCK_LINK_LIBS})
+TARGET_LINK_LIBRARIES(F2Dock f2dock-engine)
