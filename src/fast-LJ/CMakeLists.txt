@@ -7,6 +7,7 @@ SOURCE_GROUP("Source Files" FILES ${SOURCE_FILES})
 SOURCE_GROUP("Header Files" FILES ${HEADER_FILES})
 
 INCLUDE_DIRECTORIES(
+  ../../inc
   ../../inc/fast-LJ
 )
 

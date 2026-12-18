@@ -26,6 +26,8 @@
 
 #include "resContFilter.h"
 
+#include "f2dock/Error.h"
+
 void resContFilter::printError(const std::string &msg) {
   std::cerr << "\nError: " << msg << "\n\n";
 }
@@ -128,7 +130,8 @@ resContFilter::resContFilter(int numStaticAtoms, double *stAtoms,
       for (int j = 0; j < NUM_RESIDUE_TYPES; j++)
         intVal[i][j] = intValDefault[i][j];
   } else if (!readInteractionMatrix(intFile))
-    exit(1);
+    throw f2dock::error(
+        "resContFilter: could not read the residue interaction matrix");
 
   printStatus = printStat;
 
@@ -137,12 +140,14 @@ resContFilter::resContFilter(int numStaticAtoms, double *stAtoms,
       !copyAtomsFromArray(numMovingAtoms, mvAtoms, &nMovingAtoms,
                           &movingAtoms)) {
     freeMemory();
-    exit(1);
+    throw f2dock::error("resContFilter: could not take the static or moving "
+                        "atoms from the arrays");
   }
 
   if (!allocateMovingAtomsSubtreeRootsArray(numThreads)) {
     freeMemory();
-    exit(1);
+    throw f2dock::error("resContFilter: could not allocate the per-thread "
+                        "moving atom subtree roots");
   }
 
   buildOctrees();
@@ -555,9 +560,10 @@ bool resContFilter::buildStaticAtomsOctree(void) {
   atomsT = (ATOM *)malloc(nStaticAtoms * sizeof(ATOM));
 
   if (atomsT == NULL) {
-    printError("Failed to allocate temporary memory for static atoms!");
+    const char *msg = "Failed to allocate temporary memory for static atoms!";
     if (!staticAtomsOctreeBuilt)
-      exit(1);
+      throw f2dock::error(msg);
+    printError(msg);
     return false;
   }
 
@@ -571,11 +577,12 @@ bool resContFilter::buildStaticAtomsOctree(void) {
                                              sizeof(ATOMS_OCTREE_NODE));
 
   if (atomsOctreeT == NULL) {
-    printError(std::format(
+    const std::string msg = std::format(
         "Unable to {} static atoms octree - memory allocation failed!",
-        (staticAtomsOctreeBuilt) ? "rebuild" : "build"));
+        (staticAtomsOctreeBuilt) ? "rebuild" : "build");
     if (!staticAtomsOctreeBuilt)
-      exit(1);
+      throw f2dock::error(msg);
+    printError(msg);
     return false;
   }
 
@@ -607,9 +614,10 @@ bool resContFilter::buildMovingAtomsOctree(void) {
   atomsT = (ATOM *)malloc(nMovingAtoms * sizeof(ATOM));
 
   if (atomsT == NULL) {
-    printError("Failed to allocate temporary memory for moving atoms!");
+    const char *msg = "Failed to allocate temporary memory for moving atoms!";
     if (!movingAtomsOctreeBuilt)
-      exit(1);
+      throw f2dock::error(msg);
+    printError(msg);
     return false;
   }
 
@@ -623,11 +631,12 @@ bool resContFilter::buildMovingAtomsOctree(void) {
                                              sizeof(ATOMS_OCTREE_NODE));
 
   if (atomsOctreeT == NULL) {
-    printError(std::format(
+    const std::string msg = std::format(
         "Unable to {} moving atoms octree - memory allocation failed!",
-        (movingAtomsOctreeBuilt) ? "rebuild" : "build"));
+        (movingAtomsOctreeBuilt) ? "rebuild" : "build");
     if (!movingAtomsOctreeBuilt)
-      exit(1);
+      throw f2dock::error(msg);
+    printError(msg);
     return false;
   }
 

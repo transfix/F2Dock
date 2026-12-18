@@ -26,6 +26,8 @@
 
 #include "pseudoGsol.h"
 
+#include "f2dock/Error.h"
+
 void pseudoGsol::freeMemory(void) {
   freeMem(staticAtoms);
   freeMem(movingAtoms);
@@ -83,8 +85,9 @@ void pseudoGsol::processQPoints(void) {
   movingQPointsPG = (Point *)malloc(numMovingQPoints * sizeof(Point));
 
   if ((staticQPointsPG == NULL) || (movingQPointsPG == NULL)) {
-    printError("Failed to allocate memory!");
-    exit(1);
+    freeMemory();
+    throw f2dock::error(
+        "pseudoGsol: could not allocate memory for the quadrature points");
   }
 
   double xlatePG = computeXlateForPG(numStaticQPoints, staticQPoints,
@@ -123,7 +126,9 @@ void pseudoGsol::processQPoints(void) {
       !buildQPointsOctree(numMovingQPoints, movingQPoints,
                           &numMovingQPointsOctreeNodes, &movingQPointsOctree,
                           &movingQPointsOctreeRoot)) {
-    exit(1);
+    freeMemory();
+    throw f2dock::error(
+        "pseudoGsol: could not build the quadrature point octrees");
   }
 
   assignHydrophobicityToQPoints(staticAtomsOctree, staticAtomsOctreeRoot,
@@ -140,8 +145,9 @@ void pseudoGsol::processQPoints(void) {
 
   if ((staticQPointsOctreeFlags == NULL) ||
       (movingQPointsOctreeFlags == NULL)) {
-    printError("Failed to allocate memory!");
-    exit(1);
+    freeMemory();
+    throw f2dock::error(
+        "pseudoGsol: could not allocate the quadrature point octree flags");
   }
 }
 
@@ -150,11 +156,11 @@ pseudoGsol::pseudoGsol(char *paramFile, int nStAtoms, double *stAtoms,
   setDefaults();
 
   if (!getParamsFromFile(&params, paramFile, false))
-    exit(1);
+    throw f2dock::error("pseudoGsol: could not read the parameter file");
 
   if (nThreads <= 0) {
-    printError(std::format("Invalid number of threads ( {} )!", numThreads));
-    exit(1);
+    throw f2dock::error(std::format(
+        "pseudoGsol: invalid number of threads ( {} )", numThreads));
   }
 
   numThreads = nThreads;
@@ -165,7 +171,9 @@ pseudoGsol::pseudoGsol(char *paramFile, int nStAtoms, double *stAtoms,
                    &staticQPoints) ||
       !readQPoints(params.movingMoleculeQUAD, &numMovingQPoints,
                    &movingQPoints)) {
-    exit(1);
+    freeMemory();
+    throw f2dock::error(
+        "pseudoGsol: could not take the atoms or read the quadrature points");
   }
 
   processQPoints();
@@ -175,11 +183,11 @@ pseudoGsol::pseudoGsol(char *paramFile, int nThreads) {
   setDefaults();
 
   if (!getParamsFromFile(&params, paramFile, true))
-    exit(1);
+    throw f2dock::error("pseudoGsol: could not read the parameter file");
 
   if (nThreads <= 0) {
-    printError(std::format("Invalid number of threads ( {} )!", numThreads));
-    exit(1);
+    throw f2dock::error(std::format(
+        "pseudoGsol: invalid number of threads ( {} )", numThreads));
   }
 
   numThreads = nThreads;
@@ -190,7 +198,9 @@ pseudoGsol::pseudoGsol(char *paramFile, int nThreads) {
                    &staticQPoints) ||
       !readQPoints(params.movingMoleculeQUAD, &numMovingQPoints,
                    &movingQPoints)) {
-    exit(1);
+    freeMemory();
+    throw f2dock::error(
+        "pseudoGsol: could not read the atoms or the quadrature points");
   }
 
   processQPoints();
@@ -1229,8 +1239,7 @@ void pseudoGsol::getPseudoGsol(int threadID, double *trans, double *pGsol,
                                double *pGsolHMovingPos,
                                double *pGsolHMovingNeg) {
   if ((threadID < 0) || (threadID >= numThreads)) {
-    printError("Invalid thread id!");
-    exit(1);
+    throw f2dock::error("pseudoGsol: invalid thread id");
   }
 
   initOctreeFlags(threadID);

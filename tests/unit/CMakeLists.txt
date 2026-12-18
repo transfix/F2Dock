@@ -170,3 +170,14 @@ f2dock_add_test(test_dock_context
   SOURCES test_dock_context.cpp
   LIBS f2dock-engine
 )
+
+# -- Bad input does not end the process (F1) --
+# The 53 exit() calls across the engine and its filters are throws now, so a
+# host survives a bad job. The test needs fast-hydro's header as well as the
+# library, since it constructs a filter directly.
+f2dock_add_test(test_no_exit
+  SOURCES test_no_exit.cpp
+  LIBS f2dock-engine
+)
+target_include_directories(test_no_exit
+  PRIVATE ${CMAKE_SOURCE_DIR}/inc/fast-hydro)

@@ -26,6 +26,8 @@
 
 #include "fastLJ.h"
 
+#include "f2dock/Error.h"
+
 #include <iostream>
 
 using namespace std;
@@ -140,7 +142,8 @@ fastLJ::fastLJ(int numStaticAtoms, double *stAtomsXYZ, char *stAtomsType,
       !copyAtomsFromArray(numMovingAtoms, mvAtomsXYZ, mvAtomsType, nMovingAtoms,
                           movingAtomsOrig)) {
     freeMemory();
-    exit(1);
+    throw f2dock::error(
+        "fastLJ: could not take the static or moving atoms from the arrays");
   }
 
   for (int i = 0; i < numAtomType; i++) {
@@ -148,9 +151,8 @@ fastLJ::fastLJ(int numStaticAtoms, double *stAtomsXYZ, char *stAtomsType,
         (ATOM *)malloc(numThreads * nMovingAtoms[i] * sizeof(ATOM));
 
     if (movingAtoms[i] == NULL) {
-      printError("Failed to allocate memory for atoms!");
       freeMemory();
-      exit(1);
+      throw f2dock::error("fastLJ: could not allocate memory for the atoms");
     }
   }
 
@@ -175,7 +177,7 @@ fastLJ::fastLJ(char *staticAtomsFile, char *movingAtomsFile, int nThreads,
   if (!readAtomsFromFile(staticAtomsFile, nStaticAtoms, staticAtoms) ||
       !readAtomsFromFile(movingAtomsFile, nMovingAtoms, movingAtomsOrig)) {
     freeMemory();
-    exit(1);
+    throw f2dock::error("fastLJ: could not read the static or moving atoms");
   }
 
   for (int i = 0; i < numAtomType; i++) {
@@ -183,9 +185,8 @@ fastLJ::fastLJ(char *staticAtomsFile, char *movingAtomsFile, int nThreads,
         (ATOM *)malloc(numThreads * nMovingAtoms[i] * sizeof(ATOM));
 
     if (movingAtoms[i] == NULL) {
-      printError("Failed to allocate memory for atoms!");
       freeMemory();
-      exit(1);
+      throw f2dock::error("fastLJ: could not allocate memory for the atoms");
     }
   }
 
@@ -205,7 +206,8 @@ fastLJ::fastLJ(char *paramFile) {
       !readAtomsFromFile(staticAtomsFile, nStaticAtoms, staticAtoms) ||
       !readAtomsFromFile(movingAtomsFile, nMovingAtoms, movingAtomsOrig)) {
     freeMemory();
-    exit(1);
+    throw f2dock::error(
+        "fastLJ: could not read the parameter file or the atoms it names");
   }
 
   freeMem(staticAtomsFile);
@@ -216,9 +218,8 @@ fastLJ::fastLJ(char *paramFile) {
         (ATOM *)malloc(numThreads * nMovingAtoms[i] * sizeof(ATOM));
 
     if (movingAtoms[i] == NULL) {
-      printError("Failed to allocate memory for atoms!");
       freeMemory();
-      exit(1);
+      throw f2dock::error("fastLJ: could not allocate memory for the atoms");
     }
   }
 
@@ -1132,9 +1133,11 @@ bool fastLJ::buildStaticAtomsOctree(void) {
       atomsT[k] = (ATOM *)malloc(nStaticAtoms[k] * sizeof(ATOM));
 
       if (atomsT[k] == NULL) {
-        printError("Failed to allocate temporary memory for static atoms!");
+        const char *msg =
+            "Failed to allocate temporary memory for static atoms!";
         if (!staticAtomsOctreeBuilt)
-          exit(1);
+          throw f2dock::error(msg);
+        printError(msg);
         return false;
       }
     } else
@@ -1159,11 +1162,12 @@ bool fastLJ::buildStaticAtomsOctree(void) {
                                              sizeof(ATOMS_OCTREE_NODE));
 
   if (atomsOctreeT == NULL) {
-    printError(std::format(
+    const std::string msg = std::format(
         "Unable to {} static atoms octree - memory allocation failed!",
-        (staticAtomsOctreeBuilt) ? "rebuild" : "build"));
+        (staticAtomsOctreeBuilt) ? "rebuild" : "build");
     if (!staticAtomsOctreeBuilt)
-      exit(1);
+      throw f2dock::error(msg);
+    printError(msg);
     return false;
   }
 
@@ -1204,9 +1208,11 @@ bool fastLJ::buildMovingAtomsOctree(void) {
       atomsT[k] = (ATOM *)malloc(nMovingAtoms[k] * sizeof(ATOM));
 
       if (atomsT[k] == NULL) {
-        printError("Failed to allocate temporary memory for moving atoms!");
+        const char *msg =
+            "Failed to allocate temporary memory for moving atoms!";
         if (!movingAtomsOctreeBuilt)
-          exit(1);
+          throw f2dock::error(msg);
+        printError(msg);
         return false;
       }
     } else
@@ -1239,11 +1245,12 @@ bool fastLJ::buildMovingAtomsOctree(void) {
                                              sizeof(ATOMS_OCTREE_NODE));
 
   if (atomsOctreeT == NULL) {
-    printError(std::format(
+    const std::string msg = std::format(
         "Unable to {} moving atoms octree - memory allocation failed!",
-        (movingAtomsOctreeBuilt) ? "rebuild" : "build"));
+        (movingAtomsOctreeBuilt) ? "rebuild" : "build");
     if (!movingAtomsOctreeBuilt)
-      exit(1);
+      throw f2dock::error(msg);
+    printError(msg);
     return false;
   }
 

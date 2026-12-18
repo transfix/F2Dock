@@ -26,6 +26,8 @@
 
 #include "fastDispE.h"
 
+#include "f2dock/Error.h"
+
 using fastGB::fastDispE;
 
 void fastDispE::freeMemory(void) {
@@ -42,7 +44,7 @@ fastDispE::fastDispE(char *paramFile, int numStaticAtoms,
                      double *movingAtomsPQR, int numThreads,
                      int numThreadsPerThread) {
   if (!getParamsFromFile(&params, paramFile))
-    exit(1);
+    throw f2dock::error("fastDispE: could not read the parameter file");
 
   params.numThreads = numThreads;
   params.numThreadsPerThread = numThreadsPerThread;
@@ -68,9 +70,8 @@ fastDispE::fastDispE(char *paramFile, int numStaticAtoms,
                              sizeof(double));
 
   if ((atoms == NULL) || (qPoints == NULL)) {
-    printError("Memory Allocation Failed!");
     freeMemory();
-    exit(1);
+    throw f2dock::error("fastDispE: memory allocation failed");
   }
 
   copyStaticMoleculeToAllThreads();

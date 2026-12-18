@@ -26,6 +26,7 @@
 #include "f2dock/Version.h"
 #include "f3dock/DockMode.h"
 #include "fft-utils/fft_provider.h"
+#include <exception>
 #include <fstream>
 #include <stdio.h>
 #include <stdlib.h>
@@ -2201,7 +2202,7 @@ bool getComplexType(PARAMS_IN *p, char *paramFile) {
   return true;
 }
 
-int main(int argc, char *argv[]) {
+static int f2dockMain(int argc, char *argv[]) {
   char *fixedMolFileName, *movingMolFileName, paramFileName[256];
 
   if (argc == 2 &&
@@ -2776,5 +2777,20 @@ int main(int argc, char *argv[]) {
       saveGrid(&pr);
     else if (strcasecmp(argv[1], "-effGridFile") == 0)
       computeEffGrid(pr.minEffGridSize, pr.maxEffGridSize);
+  }
+
+  return 0;
+}
+
+// The engine and its filters throw where they used to end the process, so
+// the command line catches here and keeps the contract it always had: the
+// message on stderr and a non-zero status, rather than std::terminate's
+// abort. A host embedding libf2dock catches f2dock::error itself.
+int main(int argc, char *argv[]) {
+  try {
+    return f2dockMain(argc, argv);
+  } catch (const std::exception &e) {
+    fprintf(stderr, "F2Dock: %s\n", e.what());
+    return 1;
   }
 }
