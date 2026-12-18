@@ -23,6 +23,7 @@
 #include "Docking.h"
 
 #include "TopValues.h"
+#include "f2dock/Error.h"
 #include "f2dock/IcpRefine.h"
 #include "f3dock/DockMode.h"
 #include "f3dock/flex/FlexApply.h"
@@ -6269,8 +6270,11 @@ void initPseudoGsolFilter(PARAMS_IN *pr) {
   atomsB = (double *)malloc((5 * pr->numCentersB) * sizeof(double));
 
   if ((atomsA == NULL) || (atomsB == NULL)) {
-    printf("\nError: Memory allocation failed in initPseudoGsolFilter!\n");
-    exit(1);
+    // One of the two may have succeeded. Ending the process made that
+    // moot; now that this throws, the successful one has to go back.
+    free(atomsA);
+    free(atomsB);
+    throw f2dock::error("Memory allocation failed in initPseudoGsolFilter");
   }
 
   for (int i = 0, j = 0; i < pr->numCentersA; i++)
@@ -6341,8 +6345,11 @@ void initDispersionFilter(PARAMS_IN *pr) {
   atomsB = (double *)malloc((5 * numCentersB) * sizeof(double));
 
   if ((atomsA == NULL) || (atomsB == NULL)) {
-    printf("\nError: Memory allocation failed in initDispersionFilter!\n");
-    exit(1);
+    // One of the two may have succeeded. Ending the process made that
+    // moot; now that this throws, the successful one has to go back.
+    free(atomsA);
+    free(atomsB);
+    throw f2dock::error("Memory allocation failed in initDispersionFilter");
   }
 
   for (int i = 0, j = 0; i < pr->numCentersA; i++)

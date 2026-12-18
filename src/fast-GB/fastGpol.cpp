@@ -26,6 +26,8 @@
 
 #include "fastGpol.h"
 
+#include "f2dock/Error.h"
+
 using fastGB::fastGpol;
 
 bool fastGpol::setMinRadius(double minRadius) {
@@ -178,12 +180,12 @@ fastGpol::fastGpol(char *pqrRFile, bool printStat) {
 
   if (!readFromPQRRFile(pqrRFile)) {
     freeMemory();
-    exit(1);
+    throw f2dock::error("fastGpol: could not read the PQRR file");
   }
 
   if (!initDataStructures()) {
     freeMemory();
-    exit(1);
+    throw f2dock::error("fastGpol: could not initialise its data structures");
   }
 }
 
@@ -199,12 +201,12 @@ fastGpol::fastGpol(int nAtoms, double *pqrR, bool printStat) {
 
   if (!readFromPQRRArray(nAtoms, pqrR)) {
     freeMemory();
-    exit(1);
+    throw f2dock::error("fastGpol: could not read the PQRR array");
   }
 
   if (!initDataStructures()) {
     freeMemory();
-    exit(1);
+    throw f2dock::error("fastGpol: could not initialise its data structures");
   }
 }
 
