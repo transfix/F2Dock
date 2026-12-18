@@ -74,8 +74,12 @@ f2dock_add_test(test_file_formats
 )
 
 # ── ValuePosition3D tests ──
-# ValuePosition3D.cpp lives in src/f2dock/ (it's part of the F2Dock executable,
-# not a separate library), so we compile it directly into the test.
+# ValuePosition3D.cpp is part of libf2dock, but this test compiles it directly
+# on purpose: it needs one translation unit and links only math, whereas
+# libf2dock would pull in fast-GB, fast-hydro, libmol and the FFT provider --
+# and with them the bundled GpolTest and LJTest main()s, which resolve main
+# ahead of GTest::gtest_main. Linking the library here would cost more and
+# break the entry point for nothing.
 add_executable(test_value_position
   test_value_position.cpp
   ${CMAKE_SOURCE_DIR}/src/f2dock/ValuePosition3D.cpp
@@ -159,16 +163,10 @@ gtest_discover_tests(test_dock_mode)
 # -- Per-job engine state (F1) --
 # Two docking jobs in one process must not share the rotation cursor, the
 # pose-queue bookkeeping or the adaptive cutoff accumulators; every one of
-# them used to be a file-scope global or a function-local static. The engine
-# is still only an executable, so the test compiles its translation units in
-# directly. When F1 extracts libf2dock, this links the library instead.
+# them used to be a file-scope global or a function-local static. The test
+# links libf2dock, which is the whole point of having it: running the engine
+# twice in one process is what the library makes possible.
 f2dock_add_test(test_dock_context
   SOURCES test_dock_context.cpp
-          ${CMAKE_SOURCE_DIR}/src/f2dock/Docking.cpp
-          ${CMAKE_SOURCE_DIR}/src/f2dock/TopValues.cpp
-          ${CMAKE_SOURCE_DIR}/src/f2dock/ValuePosition3D.cpp
-          ${CMAKE_SOURCE_DIR}/src/f2dock/IcpRefine.cpp
-  LIBS ${F2DOCK_ENGINE_LINK_LIBS}
+  LIBS f2dock-engine
 )
-target_include_directories(test_dock_context
-  PRIVATE ${CMAKE_SOURCE_DIR}/inc/f2dock)
