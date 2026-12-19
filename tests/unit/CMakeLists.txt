@@ -181,3 +181,11 @@ f2dock_add_test(test_no_exit
 )
 target_include_directories(test_no_exit
   PRIVATE ${CMAKE_SOURCE_DIR}/inc/fast-hydro)
+
+# -- A host can take the engine's messages (F1) --
+# The engine's console writes go to the sink its DOCK_CONTEXT carries, so a
+# host can capture them instead of the console.
+f2dock_add_test(test_message_sink
+  SOURCES test_message_sink.cpp
+  LIBS f2dock-engine
+)

@@ -626,7 +626,7 @@ bool initializeFFTW(int size) {
 
 void initializeCurvatureGrid(PARAMS_IN *pr, int pw, double maxRatio,
                              double upScale) {
-  printf("initializing curvature grid ");
+  sayf(pr->ctx.sink, "initializing curvature grid ");
   fflush(stdout);
 
   double *x = pr->xkAOrig, *y = pr->ykAOrig, *z = pr->zkAOrig;
@@ -734,11 +734,11 @@ void initializeCurvatureGrid(PARAMS_IN *pr, int pw, double maxRatio,
             cGrid->grid[index] = 1;
           }
 
-      printf(".");
+      sayf(pr->ctx.sink, ".");
       fflush(stdout);
     }
 
-  printf(" done\n\n");
+  sayf(pr->ctx.sink, " done\n\n");
   fflush(stdout);
 }
 
@@ -2178,14 +2178,15 @@ bool computeGridParametersFromVolume(PARAMS_IN *pr, int *interpFuncExtent,
                        pr->staticMoleculeSCReRaw))
     return false;
   if ((xDim != yDim) || (yDim != zDim) || (zDim != xDim)) {
-    printf("\nError: The grid in %s is not cubic!\n",
-           pr->staticMoleculeSCReRaw);
+    sayf(pr->ctx.sink, f2dock::severity::error,
+         "\nError: The grid in %s is not cubic!\n", pr->staticMoleculeSCReRaw);
     return false;
   }
   numFreq = xDim;
   if (numFreq & 1) {
-    printf("\nError: The cubic grid in %s does not even dimensions!\n",
-           pr->staticMoleculeSCReRaw);
+    sayf(pr->ctx.sink, f2dock::severity::error,
+         "\nError: The cubic grid in %s does not even dimensions!\n",
+         pr->staticMoleculeSCReRaw);
     return false;
   }
 
@@ -2194,16 +2195,17 @@ bool computeGridParametersFromVolume(PARAMS_IN *pr, int *interpFuncExtent,
                        pr->staticMoleculeSCImRaw))
     return false;
   if ((xDim != numFreq) || (yDim != numFreq) || (zDim != numFreq)) {
-    printf(
-        "\nError1: The dimensions of the grids in %s and %s are different!\n",
-        pr->staticMoleculeSCReRaw, pr->staticMoleculeSCImRaw);
+    sayf(pr->ctx.sink, f2dock::severity::error,
+         "\nError1: The dimensions of the grids in %s and %s are different!\n",
+         pr->staticMoleculeSCReRaw, pr->staticMoleculeSCImRaw);
     return false;
   }
   if ((fabs(xCenter - xc) > EPS) || (fabs(yCenter - yc) > EPS) ||
       (fabs(zCenter - zc) > EPS) || (fabs(*scale - sc) > EPS)) {
-    printf("\nError2: The grids in %s and %s have different centers and/or "
-           "scales!\n",
-           pr->staticMoleculeSCReRaw, pr->staticMoleculeSCImRaw);
+    sayf(pr->ctx.sink, f2dock::severity::error,
+         "\nError2: The grids in %s and %s have different centers and/or "
+         "scales!\n",
+         pr->staticMoleculeSCReRaw, pr->staticMoleculeSCImRaw);
     return false;
   }
 
@@ -2213,16 +2215,18 @@ bool computeGridParametersFromVolume(PARAMS_IN *pr, int *interpFuncExtent,
                          pr->staticMoleculeElecReRaw))
       return false;
     if ((xDim != numFreq) || (yDim != numFreq) || (zDim != numFreq)) {
-      printf(
+      sayf(
+          pr->ctx.sink, f2dock::severity::error,
           "\nError3: The dimensions of the grids in %s and %s are different!\n",
           pr->staticMoleculeSCReRaw, pr->staticMoleculeElecReRaw);
       return false;
     }
     if ((fabs(xCenter - xc) > EPS) || (fabs(yCenter - yc) > EPS) ||
         (fabs(zCenter - zc) > EPS) || (fabs(*scale - sc) > EPS)) {
-      printf("\nError4: The grids in %s and %s have different centers and/or "
-             "scales!\n",
-             pr->staticMoleculeSCReRaw, pr->staticMoleculeElecReRaw);
+      sayf(pr->ctx.sink, f2dock::severity::error,
+           "\nError4: The grids in %s and %s have different centers and/or "
+           "scales!\n",
+           pr->staticMoleculeSCReRaw, pr->staticMoleculeElecReRaw);
       return false;
     }
   }
@@ -2232,15 +2236,16 @@ bool computeGridParametersFromVolume(PARAMS_IN *pr, int *interpFuncExtent,
                        pr->movingMoleculeSCReRaw))
     return false;
   if ((xDim != numFreq) || (yDim != numFreq) || (zDim != numFreq)) {
-    printf(
-        "\nError5: The dimensions of the grids in %s and %s are different!\n",
-        pr->staticMoleculeSCReRaw, pr->movingMoleculeSCReRaw);
+    sayf(pr->ctx.sink, f2dock::severity::error,
+         "\nError5: The dimensions of the grids in %s and %s are different!\n",
+         pr->staticMoleculeSCReRaw, pr->movingMoleculeSCReRaw);
     return false;
   }
   if (fabs(*scale - sc) > EPS) {
-    printf("\nError: The grids in %s and %s have different scales %f %f %f!\n",
-           pr->staticMoleculeSCReRaw, pr->movingMoleculeSCReRaw, *scale, sc,
-           *scale - sc);
+    sayf(pr->ctx.sink, f2dock::severity::error,
+         "\nError: The grids in %s and %s have different scales %f %f %f!\n",
+         pr->staticMoleculeSCReRaw, pr->movingMoleculeSCReRaw, *scale, sc,
+         *scale - sc);
     return false;
   }
 
@@ -2249,18 +2254,19 @@ bool computeGridParametersFromVolume(PARAMS_IN *pr, int *interpFuncExtent,
                        pr->movingMoleculeSCImRaw))
     return false;
   if ((xDim != numFreq) || (yDim != numFreq) || (zDim != numFreq)) {
-    printf(
-        "\nError6: The dimensions of the grids in %s and %s are different!\n",
-        pr->movingMoleculeSCReRaw, pr->movingMoleculeSCImRaw);
+    sayf(pr->ctx.sink, f2dock::severity::error,
+         "\nError6: The dimensions of the grids in %s and %s are different!\n",
+         pr->movingMoleculeSCReRaw, pr->movingMoleculeSCImRaw);
     return false;
   }
   if ((fabs(xCenter - xc) > EPS) || (fabs(yCenter - yc) > EPS) ||
       (fabs(zCenter - zc) > EPS) || (fabs(*scale - sc) > EPS)) {
-    printf("\nError7: The grids in %s and %s have different centers and/or "
-           "scales %d %d %d %d, %f %f %f!\n",
-           pr->movingMoleculeSCReRaw, pr->movingMoleculeSCImRaw,
-           (xCenter != xc), (yCenter != yc), (zCenter != zc),
-           (fabs(*scale - sc) > EPS), yCenter, yc, yCenter - yc);
+    sayf(pr->ctx.sink, f2dock::severity::error,
+         "\nError7: The grids in %s and %s have different centers and/or "
+         "scales %d %d %d %d, %f %f %f!\n",
+         pr->movingMoleculeSCReRaw, pr->movingMoleculeSCImRaw, (xCenter != xc),
+         (yCenter != yc), (zCenter != zc), (fabs(*scale - sc) > EPS), yCenter,
+         yc, yCenter - yc);
     return false;
   }
 
@@ -2269,16 +2275,18 @@ bool computeGridParametersFromVolume(PARAMS_IN *pr, int *interpFuncExtent,
                          pr->movingMoleculeElecReRaw))
       return false;
     if ((xDim != numFreq) || (yDim != numFreq) || (zDim != numFreq)) {
-      printf(
+      sayf(
+          pr->ctx.sink, f2dock::severity::error,
           "\nError8: The dimensions of the grids in %s and %s are different!\n",
           pr->movingMoleculeSCReRaw, pr->movingMoleculeElecReRaw);
       return false;
     }
     if ((fabs(xCenter - xc) > EPS) || (fabs(yCenter - yc) > EPS) ||
         (fabs(zCenter - zc) > EPS) || (fabs(*scale - sc) > EPS)) {
-      printf("\nError9: The grids in %s and %s have different centers and/or "
-             "scales!\n",
-             pr->movingMoleculeSCReRaw, pr->movingMoleculeElecReRaw);
+      sayf(pr->ctx.sink, f2dock::severity::error,
+           "\nError9: The grids in %s and %s have different centers and/or "
+           "scales!\n",
+           pr->movingMoleculeSCReRaw, pr->movingMoleculeElecReRaw);
       return false;
     }
   }
@@ -2348,8 +2356,9 @@ bool computeGridParameters(PARAMS_IN *pr, int *interpFuncExtent,
     double interpFuncExtentInAngstroms =
         (gridLength1DVol - (l1 + 2 * r_max + BFactor * l2)) / 2.0;
     if (interpFuncExtentInAngstroms <= 0) {
-      printf("\nError: interpFuncExtentInAngstroms = %lf!\n",
-             interpFuncExtentInAngstroms);
+      sayf(pr->ctx.sink, f2dock::severity::error,
+           "\nError: interpFuncExtentInAngstroms = %lf!\n",
+           interpFuncExtentInAngstroms);
       return false;
     }
     *interpFuncExtent = (int)(ceil(
@@ -4915,7 +4924,7 @@ void rerankPoses(PARAMS *pr, TopValues *globalTV) {
       sol.m_rerankerScore = 0;
       sols[m] = sol;
     } else {
-      printf("# \n# SOL = %d\n# \n", m + 1);
+      sayf(pr->pri->ctx.sink, "# \n# SOL = %d\n# \n", m + 1);
       fflush(stdout);
 
       Matrix transM;
@@ -5102,7 +5111,8 @@ void rerankPoses(PARAMS *pr, TopValues *globalTV) {
         /* Must add code to update the score here */
       }
 #else
-      printf("LibMol was not found. Could not apply hygrogen bond filter\n");
+      sayf(pr->pri->ctx.sink,
+           "LibMol was not found. Could not apply hygrogen bond filter\n");
 #endif
 
       sol.m_rerankerScore += pr->pri->rerankerF2DockScoreWeight * origScore;
@@ -5245,9 +5255,10 @@ int saveGrid(PARAMS_IN *pr) {
     if (pr->activeFlexStateIndex < 0 ||
         static_cast<std::size_t>(pr->activeFlexStateIndex) >=
             pr->flexStates.size()) {
-      printf("Error: activeFlexStateIndex=%d is out of range for "
-             "flexStates.size()=%zu.\n",
-             pr->activeFlexStateIndex, pr->flexStates.size());
+      sayf(pr->ctx.sink, f2dock::severity::error,
+           "Error: activeFlexStateIndex=%d is out of range for "
+           "flexStates.size()=%zu.\n",
+           pr->activeFlexStateIndex, pr->flexStates.size());
       return -1;
     }
     const f3dock::flex::FlexState &activeState =
@@ -5259,9 +5270,10 @@ int saveGrid(PARAMS_IN *pr) {
       if (!f3dock::flex::apply_flex_state(
               activeState, xkAFlexSU.data(), ykAFlexSU.data(), zkAFlexSU.data(),
               static_cast<std::size_t>(pr->numCentersA))) {
-        printf("Error: flex state %d has a degenerate hinge axis or shear "
-               "normal.\n",
-               pr->activeFlexStateIndex);
+        sayf(pr->ctx.sink, f2dock::severity::error,
+             "Error: flex state %d has a degenerate hinge axis or shear "
+             "normal.\n",
+             pr->activeFlexStateIndex);
         return -1;
       }
       pr->xkAOrig = xkAFlexSU.data();
@@ -5281,9 +5293,10 @@ int saveGrid(PARAMS_IN *pr) {
     if (pr->activeDomainStateIndex < 0 ||
         static_cast<std::size_t>(pr->activeDomainStateIndex) >=
             pr->domainStates.size()) {
-      printf("Error: activeDomainStateIndex=%d is out of range for "
-             "domainStates.size()=%zu.\n",
-             pr->activeDomainStateIndex, pr->domainStates.size());
+      sayf(pr->ctx.sink, f2dock::severity::error,
+           "Error: activeDomainStateIndex=%d is out of range for "
+           "domainStates.size()=%zu.\n",
+           pr->activeDomainStateIndex, pr->domainStates.size());
       return -1;
     }
     const f3dock::domain::DomainState &activeDomain =
@@ -5293,8 +5306,9 @@ int saveGrid(PARAMS_IN *pr) {
       std::string err;
       if (!f3dock::domain::build_graph_with_state(
               pr->receptorDomains, activeDomain, &stateGraph, &err)) {
-        printf("Error: failed to build domain state %zu graph: %s\n",
-               static_cast<std::size_t>(activeDomain.state_id), err.c_str());
+        sayf(pr->ctx.sink, f2dock::severity::error,
+             "Error: failed to build domain state %zu graph: %s\n",
+             static_cast<std::size_t>(activeDomain.state_id), err.c_str());
         return -1;
       }
       xkADomainSU.assign(pr->xkAOrig, pr->xkAOrig + pr->numCentersA);
@@ -5306,8 +5320,9 @@ int saveGrid(PARAMS_IN *pr) {
                                              ykADomainSU.data(),
                                              zkADomainSU.data(), outX.data(),
                                              outY.data(), outZ.data(), &err)) {
-        printf("Error: failed to apply domain state %zu: %s\n",
-               static_cast<std::size_t>(activeDomain.state_id), err.c_str());
+        sayf(pr->ctx.sink, f2dock::severity::error,
+             "Error: failed to apply domain state %zu: %s\n",
+             static_cast<std::size_t>(activeDomain.state_id), err.c_str());
         return -1;
       }
       xkADomainSU = std::move(outX);
@@ -5924,9 +5939,10 @@ bool initClashFilter(PARAMS_IN *pr, clashFilter **cFilter) {
   if ((staticAtoms == NULL) || (movingAtoms == NULL))
     return false;
 
-  printf("\nnumStaticAtoms = %d ( numCentersA = %d ), numMovingAtoms = %d ( "
-         "numCentersB = %d )\n",
-         numStaticAtoms, pr->numCentersA, numMovingAtoms, pr->numCentersB);
+  sayf(pr->ctx.sink,
+       "\nnumStaticAtoms = %d ( numCentersA = %d ), numMovingAtoms = %d ( "
+       "numCentersB = %d )\n",
+       numStaticAtoms, pr->numCentersA, numMovingAtoms, pr->numCentersB);
 
   for (int i = 0, j = 0; i < pr->numCentersA; i++)
     if (pr->typeA[i] == 'I') {
@@ -6400,7 +6416,8 @@ void initHBondFilter(PARAMS_IN *pr) {
                                  pr->prmFile, pr->aprmFile, pr->rtfFile);
   pr->hbFilter->initializeFilter();
 #else
-  printf("LibMol was not found. Could not apply hygrogen bond filter\n");
+  sayf(pr->ctx.sink, f2dock::severity::warning,
+       "LibMol was not found. Could not apply hygrogen bond filter\n");
 #endif
 }
 
@@ -6523,82 +6540,92 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
   }
 
   // #ifdef DEBUG
-  printf("\n\ndata in PR in dockingMain\n");
-  printf("performDocking: %d\n", pr->performDocking);
-  printf("numThreads: %d\n", pr->numThreads);
-  printf("breakDownScores: %d\n", pr->breakDownScores);
-  printf("numberOfPositions: %d\n", pr->numberOfPositions);
-  printf("gridSize: %d\n", pr->gridSize);
-  printf("numFreq: %d\n", pr->numFreq);
+  sayf(pr->ctx.sink, "\n\ndata in PR in dockingMain\n");
+  sayf(pr->ctx.sink, "performDocking: %d\n", pr->performDocking);
+  sayf(pr->ctx.sink, "numThreads: %d\n", pr->numThreads);
+  sayf(pr->ctx.sink, "breakDownScores: %d\n", pr->breakDownScores);
+  sayf(pr->ctx.sink, "numberOfPositions: %d\n", pr->numberOfPositions);
+  sayf(pr->ctx.sink, "gridSize: %d\n", pr->gridSize);
+  sayf(pr->ctx.sink, "numFreq: %d\n", pr->numFreq);
   //  printf("interpFuncExtent: %d\n", pr->interpFuncExtent);
-  printf("numCentersA: %i\n", pr->numCentersA);
-  printf("numCentersB: %i\n", pr->numCentersB);
-  printf("numberOfRotations: %d\n", pr->numberOfRotations);
+  sayf(pr->ctx.sink, "numCentersA: %i\n", pr->numCentersA);
+  sayf(pr->ctx.sink, "numCentersB: %i\n", pr->numCentersB);
+  sayf(pr->ctx.sink, "numberOfRotations: %d\n", pr->numberOfRotations);
 
-  printf("distanceCutoff: %lf\n", pr->distanceCutoff);
-  printf("alpha: %lf\n", pr->alpha);
-  printf("blobbiness: %lf\n", pr->blobbiness);
-  printf("skinSkinWeight: %lf\n", pr->skinSkinWeight);
-  printf("coreCoreWeight: %lf\n", pr->coreCoreWeight);
-  printf("skinCoreWeight: %lf\n", pr->skinCoreWeight);
-  printf("realSCWeight: %lf\n", pr->realSCWeight);
-  printf("imaginarySCWeight: %lf\n", pr->imaginarySCWeight);
-  printf("elecScale: %lf\n", pr->elecScale);
-  printf("scoreScaleUpFactor: %lf\n", pr->scoreScaleUpFactor);
+  sayf(pr->ctx.sink, "distanceCutoff: %lf\n", pr->distanceCutoff);
+  sayf(pr->ctx.sink, "alpha: %lf\n", pr->alpha);
+  sayf(pr->ctx.sink, "blobbiness: %lf\n", pr->blobbiness);
+  sayf(pr->ctx.sink, "skinSkinWeight: %lf\n", pr->skinSkinWeight);
+  sayf(pr->ctx.sink, "coreCoreWeight: %lf\n", pr->coreCoreWeight);
+  sayf(pr->ctx.sink, "skinCoreWeight: %lf\n", pr->skinCoreWeight);
+  sayf(pr->ctx.sink, "realSCWeight: %lf\n", pr->realSCWeight);
+  sayf(pr->ctx.sink, "imaginarySCWeight: %lf\n", pr->imaginarySCWeight);
+  sayf(pr->ctx.sink, "elecScale: %lf\n", pr->elecScale);
+  sayf(pr->ctx.sink, "scoreScaleUpFactor: %lf\n", pr->scoreScaleUpFactor);
 
-  printf("bandwidth: %lf\n", pr->bandwidth);
-  printf("gradFactor: %lf\n", pr->gradFactor);
+  sayf(pr->ctx.sink, "bandwidth: %lf\n", pr->bandwidth);
+  sayf(pr->ctx.sink, "gradFactor: %lf\n", pr->gradFactor);
 
-  printf("outputFilename: %s\n", pr->outputFilename);
-  printf("staticMoleculePdb: %s\n", pr->staticMoleculePdb);
-  printf("staticMoleculeF2d: %s\n", pr->staticMoleculeF2d);
-  printf("movingMoleculePdb: %s\n", pr->movingMoleculePdb);
-  printf("movingMoleculeF2d: %s\n", pr->movingMoleculeF2d);
-  printf("typeA: %s\n", pr->typeA);
-  printf("typeB: %s\n", pr->typeB);
+  sayf(pr->ctx.sink, "outputFilename: %s\n", pr->outputFilename);
+  sayf(pr->ctx.sink, "staticMoleculePdb: %s\n", pr->staticMoleculePdb);
+  sayf(pr->ctx.sink, "staticMoleculeF2d: %s\n", pr->staticMoleculeF2d);
+  sayf(pr->ctx.sink, "movingMoleculePdb: %s\n", pr->movingMoleculePdb);
+  sayf(pr->ctx.sink, "movingMoleculeF2d: %s\n", pr->movingMoleculeF2d);
+  sayf(pr->ctx.sink, "typeA: %s\n", pr->typeA);
+  sayf(pr->ctx.sink, "typeB: %s\n", pr->typeB);
 
-  printf("chargesA: %p %f %f\n", pr->chargesA, pr->chargesA[0],
-         pr->chargesA[pr->numCentersA - 1]);
-  printf("radiiA: %p %f %f\n", pr->radiiA, pr->radiiA[0],
-         pr->radiiA[pr->numCentersA - 1]);
-  printf("chargesB: %p %f %f\n", pr->chargesB, pr->chargesB[0],
-         pr->chargesB[pr->numCentersB - 1]);
-  printf("radiiB: %p %f %f\n", pr->radiiB, pr->radiiB[0],
-         pr->radiiB[pr->numCentersB - 1]);
-  printf("rotations: %p\n", pr->rotations);
+  sayf(pr->ctx.sink, "chargesA: %p %f %f\n", pr->chargesA, pr->chargesA[0],
+       pr->chargesA[pr->numCentersA - 1]);
+  sayf(pr->ctx.sink, "radiiA: %p %f %f\n", pr->radiiA, pr->radiiA[0],
+       pr->radiiA[pr->numCentersA - 1]);
+  sayf(pr->ctx.sink, "chargesB: %p %f %f\n", pr->chargesB, pr->chargesB[0],
+       pr->chargesB[pr->numCentersB - 1]);
+  sayf(pr->ctx.sink, "radiiB: %p %f %f\n", pr->radiiB, pr->radiiB[0],
+       pr->radiiB[pr->numCentersB - 1]);
+  sayf(pr->ctx.sink, "rotations: %p\n", pr->rotations);
 
-  printf("xkAOrig: %p\n", pr->xkAOrig);
-  printf("xkAOrig: %f %f\n", pr->xkAOrig[0], pr->xkAOrig[pr->numCentersA - 1]);
-  printf("ykAOrig: %p\n", pr->ykAOrig);
-  printf("xkAOrig: %f %f\n", pr->ykAOrig[0], pr->ykAOrig[pr->numCentersA - 1]);
-  printf("zkAOrig: %p\n", pr->zkAOrig);
-  printf("xkAOrig: %f %f\n", pr->zkAOrig[0], pr->zkAOrig[pr->numCentersA - 1]);
-  printf("atName: %s\n", pr->atNamesA[pr->numCentersA - 1]);
-  printf("resType: %s\n", pr->resTypesA[pr->numCentersA - 1]);
-  printf("resNum: %d\n", pr->resNumsA[pr->numCentersA - 1]);
+  sayf(pr->ctx.sink, "xkAOrig: %p\n", pr->xkAOrig);
+  sayf(pr->ctx.sink, "xkAOrig: %f %f\n", pr->xkAOrig[0],
+       pr->xkAOrig[pr->numCentersA - 1]);
+  sayf(pr->ctx.sink, "ykAOrig: %p\n", pr->ykAOrig);
+  sayf(pr->ctx.sink, "xkAOrig: %f %f\n", pr->ykAOrig[0],
+       pr->ykAOrig[pr->numCentersA - 1]);
+  sayf(pr->ctx.sink, "zkAOrig: %p\n", pr->zkAOrig);
+  sayf(pr->ctx.sink, "xkAOrig: %f %f\n", pr->zkAOrig[0],
+       pr->zkAOrig[pr->numCentersA - 1]);
+  sayf(pr->ctx.sink, "atName: %s\n", pr->atNamesA[pr->numCentersA - 1]);
+  sayf(pr->ctx.sink, "resType: %s\n", pr->resTypesA[pr->numCentersA - 1]);
+  sayf(pr->ctx.sink, "resNum: %d\n", pr->resNumsA[pr->numCentersA - 1]);
 
-  printf("xkBOrig: %p\n", pr->xkBOrig);
-  printf("xkBOrig: %f %f\n", pr->xkBOrig[0], pr->xkBOrig[pr->numCentersB - 1]);
-  printf("ykBOrig: %p\n", pr->ykBOrig);
-  printf("xkBOrig: %f %f\n", pr->ykBOrig[0], pr->ykBOrig[pr->numCentersB - 1]);
-  printf("zkBOrig: %p\n", pr->zkBOrig);
-  printf("xkBOrig: %f %f\n", pr->zkBOrig[0], pr->zkBOrig[pr->numCentersB - 1]);
-  printf("atName: %s\n", pr->atNamesB[pr->numCentersB - 1]);
-  printf("resType: %s\n", pr->resTypesB[pr->numCentersB - 1]);
-  printf("resNum: %d\n", pr->resNumsB[pr->numCentersB - 1]);
+  sayf(pr->ctx.sink, "xkBOrig: %p\n", pr->xkBOrig);
+  sayf(pr->ctx.sink, "xkBOrig: %f %f\n", pr->xkBOrig[0],
+       pr->xkBOrig[pr->numCentersB - 1]);
+  sayf(pr->ctx.sink, "ykBOrig: %p\n", pr->ykBOrig);
+  sayf(pr->ctx.sink, "xkBOrig: %f %f\n", pr->ykBOrig[0],
+       pr->ykBOrig[pr->numCentersB - 1]);
+  sayf(pr->ctx.sink, "zkBOrig: %p\n", pr->zkBOrig);
+  sayf(pr->ctx.sink, "xkBOrig: %f %f\n", pr->zkBOrig[0],
+       pr->zkBOrig[pr->numCentersB - 1]);
+  sayf(pr->ctx.sink, "atName: %s\n", pr->atNamesB[pr->numCentersB - 1]);
+  sayf(pr->ctx.sink, "resType: %s\n", pr->resTypesB[pr->numCentersB - 1]);
+  sayf(pr->ctx.sink, "resNum: %d\n", pr->resNumsB[pr->numCentersB - 1]);
 
-  printf("nbRMSDAtoms: %d\n", pr->nbRMSDAtoms);
+  sayf(pr->ctx.sink, "nbRMSDAtoms: %d\n", pr->nbRMSDAtoms);
   if (pr->nbRMSDAtoms > 0) {
-    printf("atNums: %d %d\n", pr->atNums[0], pr->atNums[pr->nbRMSDAtoms - 1]);
-    printf("xRef: %f %f\n", pr->xRef[0], pr->xRef[pr->nbRMSDAtoms - 1]);
-    printf("yRef: %f %f\n", pr->yRef[0], pr->yRef[pr->nbRMSDAtoms - 1]);
-    printf("zRef: %f %f\n", pr->zRef[0], pr->zRef[pr->nbRMSDAtoms - 1]);
+    sayf(pr->ctx.sink, "atNums: %d %d\n", pr->atNums[0],
+         pr->atNums[pr->nbRMSDAtoms - 1]);
+    sayf(pr->ctx.sink, "xRef: %f %f\n", pr->xRef[0],
+         pr->xRef[pr->nbRMSDAtoms - 1]);
+    sayf(pr->ctx.sink, "yRef: %f %f\n", pr->yRef[0],
+         pr->yRef[pr->nbRMSDAtoms - 1]);
+    sayf(pr->ctx.sink, "zRef: %f %f\n", pr->zRef[0],
+         pr->zRef[pr->nbRMSDAtoms - 1]);
   }
   //  printf("computevdw: %d\n", pr->computevdw);
   //  printf("vdwSmoothWidth: %lf\n", pr->vdwSmoothWidth);
 
-  printf("control %d\n", pr->control);
-  printf("numFreq %d\n", numFreq);
+  sayf(pr->ctx.sink, "control %d\n", pr->control);
+  sayf(pr->ctx.sink, "numFreq %d\n", numFreq);
   // #endif
 
   int numThreads = pr->numThreads;
@@ -6807,9 +6834,10 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
     if (pr->activeFlexStateIndex < 0 ||
         static_cast<std::size_t>(pr->activeFlexStateIndex) >=
             pr->flexStates.size()) {
-      printf("Error: activeFlexStateIndex=%d is out of range for "
-             "flexStates.size()=%zu.\n",
-             pr->activeFlexStateIndex, pr->flexStates.size());
+      sayf(pr->ctx.sink, f2dock::severity::error,
+           "Error: activeFlexStateIndex=%d is out of range for "
+           "flexStates.size()=%zu.\n",
+           pr->activeFlexStateIndex, pr->flexStates.size());
       return -1;
     }
     const f3dock::flex::FlexState &activeState =
@@ -6821,9 +6849,10 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
       if (!f3dock::flex::apply_flex_state(
               activeState, xkAFlex.data(), ykAFlex.data(), zkAFlex.data(),
               static_cast<std::size_t>(pr->numCentersA))) {
-        printf("Error: flex state %d has a degenerate hinge axis or shear "
-               "normal.\n",
-               pr->activeFlexStateIndex);
+        sayf(pr->ctx.sink, f2dock::severity::error,
+             "Error: flex state %d has a degenerate hinge axis or shear "
+             "normal.\n",
+             pr->activeFlexStateIndex);
         return -1;
       }
       pr->xkAOrig = xkAFlex.data();
@@ -6842,9 +6871,10 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
     if (pr->activeDomainStateIndex < 0 ||
         static_cast<std::size_t>(pr->activeDomainStateIndex) >=
             pr->domainStates.size()) {
-      printf("Error: activeDomainStateIndex=%d is out of range for "
-             "domainStates.size()=%zu.\n",
-             pr->activeDomainStateIndex, pr->domainStates.size());
+      sayf(pr->ctx.sink, f2dock::severity::error,
+           "Error: activeDomainStateIndex=%d is out of range for "
+           "domainStates.size()=%zu.\n",
+           pr->activeDomainStateIndex, pr->domainStates.size());
       return -1;
     }
     const f3dock::domain::DomainState &activeDomain =
@@ -6854,8 +6884,9 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
       std::string err;
       if (!f3dock::domain::build_graph_with_state(
               pr->receptorDomains, activeDomain, &stateGraph, &err)) {
-        printf("Error: failed to build domain state %zu graph: %s\n",
-               static_cast<std::size_t>(activeDomain.state_id), err.c_str());
+        sayf(pr->ctx.sink, f2dock::severity::error,
+             "Error: failed to build domain state %zu graph: %s\n",
+             static_cast<std::size_t>(activeDomain.state_id), err.c_str());
         return -1;
       }
       xkADomain.assign(pr->xkAOrig, pr->xkAOrig + pr->numCentersA);
@@ -6866,8 +6897,9 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
       if (!pr->receptorDomainPartition.apply(
               stateGraph, xkADomain.data(), ykADomain.data(), zkADomain.data(),
               outX.data(), outY.data(), outZ.data(), &err)) {
-        printf("Error: failed to apply domain state %zu: %s\n",
-               static_cast<std::size_t>(activeDomain.state_id), err.c_str());
+        sayf(pr->ctx.sink, f2dock::severity::error,
+             "Error: failed to apply domain state %zu: %s\n",
+             static_cast<std::size_t>(activeDomain.state_id), err.c_str());
         return -1;
       }
       xkADomain = std::move(outX);
@@ -6897,8 +6929,8 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
 
   if (pr->dockMode == static_cast<int>(f3dock::DockMode::kF3Dock) &&
       pr->flexStates.size() > 1) {
-    printf("Scoring flex state %d of %zu.\n", pr->activeFlexStateIndex,
-           pr->flexStates.size());
+    sayf(pr->ctx.sink, "Scoring flex state %d of %zu.\n",
+         pr->activeFlexStateIndex, pr->flexStates.size());
   }
 
   // moving molecule
@@ -6972,57 +7004,62 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
   if (pr->applyHbondFilter)
     initHBondFilter(pr);
 #else
-  printf("LibMol was not found. Could not apply hygrogen bond filter\n");
+  sayf(pr->ctx.sink,
+       "LibMol was not found. Could not apply hygrogen bond filter\n");
 #endif
 
   // #ifdef DEBUG
-  printf("\n\nLocal variable in main\n");
-  printf("numThreads: %d\n", numThreads);
-  printf("performDocking: %d\n", performDocking);
-  printf("blobbiness: %lf\n", blobbiness);
-  printf("distanceCutoff: %lf\n", distanceCutoff);
-  printf("outputFilename: %s\n", outputFilename);
-  printf("breakDownScores: %d\n", breakDownScores);
-  printf("numberOfPositions: %d\n", numberOfPositions);
-  printf("gridSize: %d\n", gridSize);
-  printf("gridSpacing: %lf\n", gridSpacing);
-  printf("numFreq: %d\n", numFreq);
-  printf("interpFuncExtent: %d\n", interpFuncExtent);
+  sayf(pr->ctx.sink, "\n\nLocal variable in main\n");
+  sayf(pr->ctx.sink, "numThreads: %d\n", numThreads);
+  sayf(pr->ctx.sink, "performDocking: %d\n", performDocking);
+  sayf(pr->ctx.sink, "blobbiness: %lf\n", blobbiness);
+  sayf(pr->ctx.sink, "distanceCutoff: %lf\n", distanceCutoff);
+  sayf(pr->ctx.sink, "outputFilename: %s\n", outputFilename);
+  sayf(pr->ctx.sink, "breakDownScores: %d\n", breakDownScores);
+  sayf(pr->ctx.sink, "numberOfPositions: %d\n", numberOfPositions);
+  sayf(pr->ctx.sink, "gridSize: %d\n", gridSize);
+  sayf(pr->ctx.sink, "gridSpacing: %lf\n", gridSpacing);
+  sayf(pr->ctx.sink, "numFreq: %d\n", numFreq);
+  sayf(pr->ctx.sink, "interpFuncExtent: %d\n", interpFuncExtent);
 
-  printf("bandwidth: %lf\n", bandwidth);
-  printf("gradFactor: %lf\n", gradFactor);
+  sayf(pr->ctx.sink, "bandwidth: %lf\n", bandwidth);
+  sayf(pr->ctx.sink, "gradFactor: %lf\n", gradFactor);
 
-  printf("numberOfRotations: %d\n", numberOfRotations);
-  printf("skinSkinWeight: %f\n", skinSkinWeight);
-  printf("coreCoreWeight: %f\n", coreCoreWeight);
-  printf("skinCoreWeight: %f\n", skinCoreWeight);
-  printf("realSCWeight: %f\n", realSCWeight);
-  printf("imaginarySCWeight: %f\n", imaginarySCWeight);
-  printf("elecScale: %f\n", elecScale);
-  printf("hbondWeight: %f\n", hbondWeight);
-  printf("hydrophobicityWeight = %f\n", hydrophobicityWeight);
-  printf("hydroPhobicPhobicWeight: %f\n", hydroPhobicPhobicWeight);
-  printf("hydroPhobicPhilicWeight: %f\n", hydroPhobicPhilicWeight);
-  printf("hydroPhilicPhilicWeight: %f\n", hydroPhilicPhilicWeight);
-  printf("simpleShapeWeight: %f\n", simpleShapeWeight);
-  printf("simpleChargeWeight: %f\n", simpleChargeWeight);
-  printf("Molecule A\n");
-  printf("   numCenters:%d", numCentersA);
-  printf("   coords  0: %lf %lf %lf\n", xkAOrig[0], ykAOrig[0], zkAOrig[0]);
-  printf("   coords -1: %lf %lf %lf\n", xkAOrig[numCentersA - 1],
-         ykAOrig[numCentersA - 1], zkAOrig[numCentersA - 1]);
-  printf("   types: %s\n", typeA);
-  printf("   charges: %f %f\n", chargesA[0], chargesA[numCentersA - 1]);
-  printf("   radii: %f %f\n", radiiA[0], radiiA[numCentersA - 1]);
+  sayf(pr->ctx.sink, "numberOfRotations: %d\n", numberOfRotations);
+  sayf(pr->ctx.sink, "skinSkinWeight: %f\n", skinSkinWeight);
+  sayf(pr->ctx.sink, "coreCoreWeight: %f\n", coreCoreWeight);
+  sayf(pr->ctx.sink, "skinCoreWeight: %f\n", skinCoreWeight);
+  sayf(pr->ctx.sink, "realSCWeight: %f\n", realSCWeight);
+  sayf(pr->ctx.sink, "imaginarySCWeight: %f\n", imaginarySCWeight);
+  sayf(pr->ctx.sink, "elecScale: %f\n", elecScale);
+  sayf(pr->ctx.sink, "hbondWeight: %f\n", hbondWeight);
+  sayf(pr->ctx.sink, "hydrophobicityWeight = %f\n", hydrophobicityWeight);
+  sayf(pr->ctx.sink, "hydroPhobicPhobicWeight: %f\n", hydroPhobicPhobicWeight);
+  sayf(pr->ctx.sink, "hydroPhobicPhilicWeight: %f\n", hydroPhobicPhilicWeight);
+  sayf(pr->ctx.sink, "hydroPhilicPhilicWeight: %f\n", hydroPhilicPhilicWeight);
+  sayf(pr->ctx.sink, "simpleShapeWeight: %f\n", simpleShapeWeight);
+  sayf(pr->ctx.sink, "simpleChargeWeight: %f\n", simpleChargeWeight);
+  sayf(pr->ctx.sink, "Molecule A\n");
+  sayf(pr->ctx.sink, "   numCenters:%d", numCentersA);
+  sayf(pr->ctx.sink, "   coords  0: %lf %lf %lf\n", xkAOrig[0], ykAOrig[0],
+       zkAOrig[0]);
+  sayf(pr->ctx.sink, "   coords -1: %lf %lf %lf\n", xkAOrig[numCentersA - 1],
+       ykAOrig[numCentersA - 1], zkAOrig[numCentersA - 1]);
+  sayf(pr->ctx.sink, "   types: %s\n", typeA);
+  sayf(pr->ctx.sink, "   charges: %f %f\n", chargesA[0],
+       chargesA[numCentersA - 1]);
+  sayf(pr->ctx.sink, "   radii: %f %f\n", radiiA[0], radiiA[numCentersA - 1]);
 
-  printf("Molecule B\n");
-  printf("   numCenters:%d", numCentersB);
-  printf("   coords  0: %lf %lf %lf\n", xkBOrig[0], ykBOrig[0], zkBOrig[0]);
-  printf("   coords -1: %lf %lf %lf\n", xkBOrig[numCentersB - 1],
-         ykBOrig[numCentersB - 1], zkBOrig[numCentersB - 1]);
-  printf("   types: %s\n", typeB);
-  printf("   charges: %f %f\n", chargesB[0], chargesB[numCentersB - 1]);
-  printf("   radii: %f %f\n", radiiB[0], radiiB[numCentersB - 1]);
+  sayf(pr->ctx.sink, "Molecule B\n");
+  sayf(pr->ctx.sink, "   numCenters:%d", numCentersB);
+  sayf(pr->ctx.sink, "   coords  0: %lf %lf %lf\n", xkBOrig[0], ykBOrig[0],
+       zkBOrig[0]);
+  sayf(pr->ctx.sink, "   coords -1: %lf %lf %lf\n", xkBOrig[numCentersB - 1],
+       ykBOrig[numCentersB - 1], zkBOrig[numCentersB - 1]);
+  sayf(pr->ctx.sink, "   types: %s\n", typeB);
+  sayf(pr->ctx.sink, "   charges: %f %f\n", chargesB[0],
+       chargesB[numCentersB - 1]);
+  sayf(pr->ctx.sink, "   radii: %f %f\n", radiiB[0], radiiB[numCentersB - 1]);
   // #endif
 
   double *xkA = NULL, *ykA = NULL, *zkA = NULL;
@@ -7225,11 +7262,12 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
   FILE *fpOpt = fopen(stateOutput, "w");
 
   if (fpOpt == NULL) {
-    printf("Error: failed to open output file %s!\n", stateOutput);
+    sayf(pr->ctx.sink, f2dock::severity::error,
+         "Error: failed to open output file %s!\n", stateOutput);
     return -1;
   }
 
-  printf("Writing this state's results to %s\n", stateOutput);
+  sayf(pr->ctx.sink, "Writing this state's results to %s\n", stateOutput);
 
   printInputParamters(pr, fpOpt);
 
@@ -7512,7 +7550,7 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
       }
     }
 
-    printf("\nnumNonzeroGridBCells = %d\n\n", numNonzeroGridBCells);
+    sayf(pr->ctx.sink, "\nnumNonzeroGridBCells = %d\n\n", numNonzeroGridBCells);
 
     if (elecScale != 0) {
       if (!readElecGrid((FFTW_DATA_TYPE *)centerElecFrequenciesB[0], &xCenter,
@@ -7535,7 +7573,8 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
             numFreq);
       }
 
-      printf("numNonzeroElecGridBCells = %d\n\n", numNonzeroElecGridBCells);
+      sayf(pr->ctx.sink, "numNonzeroElecGridBCells = %d\n\n",
+           numNonzeroElecGridBCells);
     }
   } else {
     double xTrans = 0, yTrans = 0, zTrans = 0;
@@ -7724,7 +7763,8 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
         numNonzeroElecGridBCells = collectNonzeroElecGridCells(
             &elecGridBCells, (FFTW_DATA_TYPE *)elecGridB[0], numFreq);
 
-        printf("numNonzeroElecGridBCells = %d\n\n", numNonzeroElecGridBCells);
+        sayf(pr->ctx.sink, "numNonzeroElecGridBCells = %d\n\n",
+             numNonzeroElecGridBCells);
       }
 
       if (hbondWeight != 0) {
@@ -7735,7 +7775,8 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
         numNonzeroHbondGridBCells = collectNonzeroHbondGridCells(
             &hbondGridBCells, ourMoreFrequencies[0], numFreq);
 
-        printf("numNonzeroHbondGridBCells = %d\n\n", numNonzeroHbondGridBCells);
+        sayf(pr->ctx.sink, "numNonzeroHbondGridBCells = %d\n\n",
+             numNonzeroHbondGridBCells);
       }
 
       if ((hydrophobicityWeight != 0) || (hydroPhobicPhobicWeight != 0) ||
@@ -7749,8 +7790,8 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
             collectNonzeroHydrophobicityGridCells(
                 &hydrophobicityGridBCells, ourMoreFrequencies[0], numFreq);
 
-        printf("numNonzeroHydrophobicityGridBCells = %d\n\n",
-               numNonzeroHydrophobicityGridBCells);
+        sayf(pr->ctx.sink, "numNonzeroHydrophobicityGridBCells = %d\n\n",
+             numNonzeroHydrophobicityGridBCells);
 
         if (twoWayHydrophobicity) {
           griddingHydrophobicity(numCentersB, xkB[0], ykB[0], zkB[0], rkB[0],
@@ -7761,8 +7802,8 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
               collectNonzeroHydrophobicityGridCells(
                   &hydrophobicityTwoGridBCells, ourMoreFrequencies[0], numFreq);
 
-          printf("numNonzeroHydrophobicityTwoGridBCells = %d\n\n",
-                 numNonzeroHydrophobicityTwoGridBCells);
+          sayf(pr->ctx.sink, "numNonzeroHydrophobicityTwoGridBCells = %d\n\n",
+               numNonzeroHydrophobicityTwoGridBCells);
         }
       }
 
@@ -7777,8 +7818,8 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
                 &simpleComplementarityGridBCells, ourMoreFrequencies[0],
                 numFreq);
 
-        printf("numNonzeroSimpleComplementarityGridBCells = %d\n\n",
-               numNonzeroSimpleComplementarityGridBCells);
+        sayf(pr->ctx.sink, "numNonzeroSimpleComplementarityGridBCells = %d\n\n",
+             numNonzeroSimpleComplementarityGridBCells);
       }
     }
 
@@ -7807,7 +7848,8 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
             ourMoreFrequenciesOut[0]);
       }
 
-      printf("\nnumNonzeroGridBCells = %d\n\n", numNonzeroGridBCells);
+      sayf(pr->ctx.sink, "\nnumNonzeroGridBCells = %d\n\n",
+           numNonzeroGridBCells);
     }
   }
 
@@ -8112,7 +8154,7 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
           new TopValues(numThreads * numberOfPositions, numFreq);
 
       for (int i = 0; i < numThreads; i++) {
-        printf("# \n# PROCESSING THREAD = %d\n# \n", i + 1);
+        sayf(pr->ctx.sink, "# \n# PROCESSING THREAD = %d\n# \n", i + 1);
         fflush(stdout);
 
         int n = localTopValues[i]->getCurrentNumberOfPositions();
@@ -8241,7 +8283,8 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
   }
 
   if (!scoreUntransformed) {
-    printf("# \n# Computation Time = %f sec\n# ", getTime() - mainStartTime);
+    sayf(pr->ctx.sink, "# \n# Computation Time = %f sec\n# ",
+         getTime() - mainStartTime);
 
     fprintf(fpOpt, (char *)"# computation time = %f sec\n# \n# ",
             getTime() - mainStartTime);
@@ -8249,7 +8292,7 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
     fprintf(fpOpt, (char *)"# center of the 2nd protein:\n# \n# ");
     fprintf(fpOpt, (char *)"     conformation 0: %f %f %f\n# ", -translate_B[0],
             -translate_B[1], -translate_B[2]);
-    printf("\n# ");
+    sayf(pr->ctx.sink, "\n# ");
   }
 
   prT[0].confID = 0;
@@ -8423,7 +8466,8 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
     delete pr->dispF;
 
   if (!scoreUntransformed) {
-    printf("# \n# Total Time = %f sec\n# \n# ", getTime() - mainStartTime);
+    sayf(pr->ctx.sink, "# \n# Total Time = %f sec\n# \n# ",
+         getTime() - mainStartTime);
 
     fprintf(fpOpt, (char *)"\n# total time = %f sec\n# ",
             getTime() - mainStartTime);
@@ -8463,17 +8507,19 @@ static int runFlexStates(PARAMS_IN *pr, bool scoreUntransformed) {
   const bool log_states = (n_flex_states * n_domain_states) > 1;
 
   if (log_states)
-    printf("\nRunning %zu state(s); each writes its own pose table, named "
-           "after %s with the state's indices.\n",
-           n_flex_states * n_domain_states,
-           (pr->outputFilename != NULL) ? pr->outputFilename : "outFile");
+    sayf(pr->ctx.sink,
+         "\nRunning %zu state(s); each writes its own pose table, named "
+         "after %s with the state's indices.\n",
+         n_flex_states * n_domain_states,
+         (pr->outputFilename != NULL) ? pr->outputFilename : "outFile");
   for (std::size_t s = 0; s < n_flex_states; ++s) {
     pr->activeFlexStateIndex = static_cast<int>(s);
     for (std::size_t d = 0; d < n_domain_states; ++d) {
       pr->activeDomainStateIndex = static_cast<int>(d);
       if (log_states) {
-        printf("\n=== Flex state %zu / %zu, domain state %zu / %zu ===\n",
-               s + 1, n_flex_states, d + 1, n_domain_states);
+        sayf(pr->ctx.sink,
+             "\n=== Flex state %zu / %zu, domain state %zu / %zu ===\n", s + 1,
+             n_flex_states, d + 1, n_domain_states);
       }
       int rc = dockingMain(pr, scoreUntransformed);
       if (rc != 0)

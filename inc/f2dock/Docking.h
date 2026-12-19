@@ -37,6 +37,7 @@
 #include <string>
 #include <vector>
 
+#include "f2dock/Messages.h"
 #include "math/Matrix.h"
 #include "math/Gaussian.h"
 #include "math/Vector.h"
@@ -112,7 +113,12 @@ typedef struct {
 // second job in the same process inherited the first one's rotation cursor,
 // pose-queue bookkeeping and cutoff accumulators. F1 runs the engine as a
 // library, so each job owns its own.
-typedef struct {
+//
+// Named rather than a typedef of an unnamed struct, because `sink` below
+// carries a default member initialiser and C++ does not allow one in an
+// unnamed class given a typedef name (MSVC C7626). Every use of
+// DOCK_CONTEXT reads the same.
+struct DOCK_CONTEXT {
   // The rotation server the worker threads draw from.
   pthread_mutex_t rotLock;
   int curRotation;
@@ -134,7 +140,14 @@ typedef struct {
   int cutoffAttempts;
   double cutoffSum;
   int cutoffMaxAttempts;
-} DOCK_CONTEXT;
+
+  // Where this job's messages go; null means the console, which is where
+  // the code wrote them before. It carries an initialiser because a
+  // PARAMS_IN is declared bare on the stack and its other fields are left
+  // indeterminate: a garbage pointer here would be dereferenced on the
+  // first message rather than read as "no sink".
+  f2dock::message_sink *sink = nullptr;
+};
 // this structure is used in main to store arguments
 typedef struct {
   // computevdw and vdwSmoothWidth were commented out out since the vdw scores
