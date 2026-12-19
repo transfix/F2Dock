@@ -26,6 +26,8 @@
 
 #include "fastBornRadius.h"
 
+#include "f2dock/Error.h"
+
 using fastGB::fastBornRadius;
 
 void fastBornRadius::freeMemory(void) {
@@ -115,12 +117,14 @@ fastBornRadius::fastBornRadius(char *qPtsFile, char *atmsPQRFile,
 
   if (!readQPoints(qPtsFile) || !readAtoms(atmsPQRFile)) {
     freeMemory();
-    exit(1);
+    throw f2dock::error(
+        "fastBornRadius: could not read the quadrature points or the atoms");
   }
 
   if (!allocateAtomsSubtreeRootsArray(numThreads)) {
     freeMemory();
-    exit(1);
+    throw f2dock::error(
+        "fastBornRadius: could not allocate the per-thread atom subtree roots");
   }
 
   if (printStatus)
@@ -136,12 +140,14 @@ fastBornRadius::fastBornRadius(int numQPoints, double *qPts, int numAtoms,
   if (!copyQPointsFromArray(numQPoints, qPts) ||
       !copyAtomsFromArray(numAtoms, atms)) {
     freeMemory();
-    exit(1);
+    throw f2dock::error("fastBornRadius: could not take the quadrature points "
+                        "or the atoms from the arrays");
   }
 
   if (!allocateAtomsSubtreeRootsArray(numThreads)) {
     freeMemory();
-    exit(1);
+    throw f2dock::error(
+        "fastBornRadius: could not allocate the per-thread atom subtree roots");
   }
 
   if (printStatus)
@@ -156,12 +162,14 @@ fastBornRadius::fastBornRadius(char *qPtsFile, int numAtoms, double *atms,
 
   if (!readQPoints(qPtsFile) || !copyAtomsFromArray(numAtoms, atms)) {
     freeMemory();
-    exit(1);
+    throw f2dock::error("fastBornRadius: could not read the quadrature points "
+                        "or take the atoms");
   }
 
   if (!allocateAtomsSubtreeRootsArray(numThreads)) {
     freeMemory();
-    exit(1);
+    throw f2dock::error(
+        "fastBornRadius: could not allocate the per-thread atom subtree roots");
   }
 
   if (printStatus)
@@ -834,9 +842,11 @@ bool fastBornRadius::buildQPointsOctree(void) {
   qPointsT = (QPOINT *)malloc(nQPoints * sizeof(QPOINT));
 
   if (qPointsT == NULL) {
-    printError("Failed to allocate temporary memory for quadrature points!");
+    const char *msg =
+        "Failed to allocate temporary memory for quadrature points!";
     if (!qPointsOctreeBuilt)
-      exit(1);
+      throw f2dock::error(msg);
+    printError(msg);
     return false;
   }
 
@@ -851,11 +861,12 @@ bool fastBornRadius::buildQPointsOctree(void) {
                                                  sizeof(QPOINTS_OCTREE_NODE));
 
   if (qPointsOctreeT == NULL) {
-    printError(std::format(
+    const std::string msg = std::format(
         "Unable to {} quadrature points octree - memory allocation failed!",
-        (qPointsOctreeBuilt) ? "rebuild" : "build"));
+        (qPointsOctreeBuilt) ? "rebuild" : "build");
     if (!qPointsOctreeBuilt)
-      exit(1);
+      throw f2dock::error(msg);
+    printError(msg);
     return false;
   }
 
@@ -1074,9 +1085,10 @@ bool fastBornRadius::buildAtomsOctree(void) {
   atomsT = (ATOM *)malloc(nAtoms * sizeof(ATOM));
 
   if (atomsT == NULL) {
-    printError("Failed to allocate temporary memory for atoms!");
+    const char *msg = "Failed to allocate temporary memory for atoms!";
     if (!atomsOctreeBuilt)
-      exit(1);
+      throw f2dock::error(msg);
+    printError(msg);
     return false;
   }
 
@@ -1090,11 +1102,12 @@ bool fastBornRadius::buildAtomsOctree(void) {
                                              sizeof(ATOMS_OCTREE_NODE));
 
   if (atomsOctreeT == NULL) {
-    printError(
+    const std::string msg =
         std::format("Unable to {} atoms octree - memory allocation failed!",
-                    (atomsOctreeBuilt) ? "rebuild" : "build"));
+                    (atomsOctreeBuilt) ? "rebuild" : "build");
     if (!atomsOctreeBuilt)
-      exit(1);
+      throw f2dock::error(msg);
+    printError(msg);
     return false;
   }
 
