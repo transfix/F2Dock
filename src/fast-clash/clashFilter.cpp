@@ -27,8 +27,13 @@
 #include "clashFilter.h"
 
 #include "f2dock/Error.h"
+#include "f2dock/Messages.h"
 
-void clashFilter::printError(const std::string &msg) {
+void clashFilter::printError(const std::string &msg) const {
+  if (messageSink) {
+    messageSink->message(f2dock::severity::error, msg);
+    return;
+  }
   std::cerr << "\nError: " << msg << "\n\n";
 }
 

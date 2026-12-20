@@ -27,8 +27,18 @@
 #include "fastBornRadius.h"
 
 #include "f2dock/Error.h"
+#include "f2dock/Messages.h"
+#include <iostream>
 
 using fastGB::fastBornRadius;
+
+void fastGB::fastBornRadius::printError(const std::string &msg) const {
+  if (messageSink) {
+    messageSink->message(f2dock::severity::error, msg);
+    return;
+  }
+  std::cerr << "\nError: " << msg << "\n\n";
+}
 
 void fastBornRadius::freeMemory(void) {
   freeMem(qPoints);

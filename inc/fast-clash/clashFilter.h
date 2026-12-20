@@ -24,6 +24,8 @@
 
 #define CLASH_FILTER_H
 
+#include "../f2dock/Messages.h"
+
 #include <iostream>
 #include <vector>
 #include <string>
@@ -67,6 +69,14 @@ using CCVOpenGLMath::Matrix;
 using CCVOpenGLMath::Vector;
 
 class clashFilter {
+public:
+  // Where this filter's messages go. Null means the console, which is
+  // what every caller got before, so an unset sink changes nothing.
+  void setSink(f2dock::message_sink *s) { messageSink = s; }
+
+private:
+  f2dock::message_sink *messageSink = nullptr;
+
 private:
   typedef struct {
     int id;
@@ -129,7 +139,7 @@ private:
 
   bool printStatus;
 
-  void printError(const std::string &msg);
+  void printError(const std::string &msg) const;
   double getTime(void);
   void freeMemory(void);
   void setDefaults(void);

@@ -27,8 +27,18 @@
 #include "fastDispE.h"
 
 #include "f2dock/Error.h"
+#include "f2dock/Messages.h"
+#include <iostream>
 
 using fastGB::fastDispE;
+
+void fastGB::fastDispE::printError(const std::string &msg) const {
+  if (messageSink) {
+    messageSink->message(f2dock::severity::error, msg);
+    return;
+  }
+  std::cerr << "\nError: " << msg << "\n\n";
+}
 
 void fastDispE::freeMemory(void) {
   freeMem(atoms);
@@ -82,6 +92,7 @@ fastDispE::~fastDispE() { freeMemory(); }
 void fastDispE::getAtomsQuadsAndDispE(char *quadFile, int numAtoms,
                                       double *atomsPQR, MOLECULE_INFO *mol) {
   fastGB::fastBornRadius fastBR(quadFile, numAtoms, atomsPQR, false);
+  fastBR.setSink(messageSink);
 
   fastBR.getAtomsPQR(&(mol->numAtoms), &(mol->atoms));
   fastBR.getQPoints(&(mol->numQPoints), &(mol->qPoints));
@@ -237,6 +248,7 @@ double fastDispE::getDispE(int threadID, double *transMat) {
   fastGB::fastBornRadius fastBR(numQPoints, qPoints + threadID * numQPoints * 7,
                                 numAtoms, atoms + threadID * numAtoms * 5,
                                 false);
+  fastBR.setSink(messageSink);
 
   fastBR.setNumThreads(params.numThreadsPerThread);
   fastBR.setEpsilon(params.epsilonBR);
@@ -260,6 +272,7 @@ double fastDispE::getDelDispE(int threadID, double *transMat) {
   fastGB::fastBornRadius fastBR(numQPoints, qPoints + threadID * numQPoints * 7,
                                 numAtoms, atoms + threadID * numAtoms * 5,
                                 false);
+  fastBR.setSink(messageSink);
 
   fastBR.setNumThreads(params.numThreadsPerThread);
   fastBR.setEpsilon(params.epsilonBR);

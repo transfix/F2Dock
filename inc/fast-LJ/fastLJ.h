@@ -24,6 +24,8 @@
 
 #define FAST_LJ_H
 
+#include "../f2dock/Messages.h"
+
 #include <iostream>
 #include <vector>
 #include <math.h>
@@ -47,6 +49,15 @@
 #include "../utils/utils.h"
 
 class fastLJ {
+public:
+  // Where this filter's messages go. Null means the console, which is
+  // what every caller got before, so an unset sink changes nothing.
+  void setSink(f2dock::message_sink *s) { messageSink = s; }
+
+private:
+  f2dock::message_sink *messageSink = nullptr;
+  void printError(const std::string &msg) const;
+
 private:
   enum ATOM_TYPES { C, H, N, O, P, S, numAtomType };
 

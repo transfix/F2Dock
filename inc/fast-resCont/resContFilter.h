@@ -24,6 +24,8 @@
 
 #define RESCONT_FILTER_H
 
+#include "../f2dock/Messages.h"
+
 #include <iostream>
 #include <vector>
 #include <string>
@@ -118,6 +120,14 @@ const double intValDefault[NUM_RESIDUE_TYPES][NUM_RESIDUE_TYPES] = {
      2.05,  -0.61, 0.05,  -0.22, 0.97,  -0.47, 0.95,  -0.38, -3.41, -3.23}};
 
 class resContFilter {
+public:
+  // Where this filter's messages go. Null means the console, which is
+  // what every caller got before, so an unset sink changes nothing.
+  void setSink(f2dock::message_sink *s) { messageSink = s; }
+
+private:
+  f2dock::message_sink *messageSink = nullptr;
+
 private:
   double intVal[NUM_RESIDUE_TYPES][NUM_RESIDUE_TYPES];
 
@@ -180,7 +190,7 @@ private:
 
   bool printStatus;
 
-  void printError(const std::string &msg);
+  void printError(const std::string &msg) const;
   double getTime(void);
   void freeMemory(void);
   void setDefaults(void);

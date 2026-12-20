@@ -29,8 +29,17 @@
 #include "f2dock/Error.h"
 
 #include <iostream>
+#include "f2dock/Messages.h"
 
 using namespace std;
+
+void fastLJ::printError(const std::string &msg) const {
+  if (messageSink) {
+    messageSink->message(f2dock::severity::error, msg);
+    return;
+  }
+  std::cerr << "\nError: " << msg << "\n\n";
+}
 
 void fastLJ::freeMemory(void) {
   for (int i = 0; i < numAtomType; i++) {

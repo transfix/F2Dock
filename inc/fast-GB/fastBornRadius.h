@@ -24,6 +24,8 @@
 
 #define FAST_BORN_RADIUS_H
 
+#include "../f2dock/Messages.h"
+
 #include <iostream>
 #include <vector>
 #include <math.h>
@@ -62,6 +64,15 @@
 namespace fastGB {
 
 class fastBornRadius {
+public:
+  // Where this filter's messages go. Null means the console, which is
+  // what every caller got before, so an unset sink changes nothing.
+  void setSink(f2dock::message_sink *s) { messageSink = s; }
+
+private:
+  f2dock::message_sink *messageSink = nullptr;
+  void printError(const std::string &msg) const;
+
 private:
   enum atomType { N = 0, C, O, H, S, P };
   double vdwRad[6 /*sizeof( atomType )*/];

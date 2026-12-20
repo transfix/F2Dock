@@ -5969,6 +5969,9 @@ bool initClashFilter(PARAMS_IN *pr, clashFilter **cFilter) {
   (*cFilter) = new clashFilter(numStaticAtoms, staticAtoms, numMovingAtoms,
                                movingAtoms, false);
 
+  // The job's sink, so this filter's messages reach the host too.
+  (*cFilter)->setSink(pr->ctx.sink);
+
   //  ( *cFilter )->setNumThreads( 1 );
   //  ( *cFilter )->setProximityFactors( 0.4, 0.25, 0.8 );
 
@@ -6205,6 +6208,9 @@ bool initForbiddenVolumeFilter(PARAMS_IN *pr, clashFilter **cFilter) {
   (*cFilter) = new clashFilter(numStaticAtoms, staticAtoms, numMovingAtoms,
                                movingAtoms, false, 1.0);
 
+  // The job's sink, so this filter's messages reach the host too.
+  (*cFilter)->setSink(pr->ctx.sink);
+
   //  ( *cFilter )->setNumThreads( 1 );
   //  ( *cFilter )->setProximityFactors( 0.4, 0.25, 0.8 );
 
@@ -6218,6 +6224,9 @@ bool initForbiddenVolumeFilter(PARAMS_IN *pr, clashFilter **cFilter) {
 
 void initLJFilter(PARAMS_IN *pr, fastLJ **ljFilter) {
   (*ljFilter) = new fastLJ(pr->paramFile);
+
+  // The job's sink, so this filter's messages reach the host too.
+  (*ljFilter)->setSink(pr->ctx.sink);
 
   (*ljFilter)->setPrintStatus(false);
 }
@@ -6314,6 +6323,9 @@ void initPseudoGsolFilter(PARAMS_IN *pr) {
   pr->pGsol = new pseudoGsol(pr->paramFile, numCentersA, atomsA,
                              pr->numCentersB, atomsB, pr->numThreads);
 
+  // The job's sink, so this filter's messages reach the host too.
+  pr->pGsol->setSink(pr->ctx.sink);
+
   free(atomsA);
   free(atomsB);
 }
@@ -6403,6 +6415,9 @@ void initDispersionFilter(PARAMS_IN *pr) {
   pr->dispF = new fastGB::fastDispE(pr->paramFile, numCentersA, atomsA,
                                     numCentersB, atomsB, 1, pr->numThreads);
 #endif
+
+  // The job's sink, so this filter's messages reach the host too.
+  pr->dispF->setSink(pr->ctx.sink);
 
   free(atomsA);
   free(atomsB);
