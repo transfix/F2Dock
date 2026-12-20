@@ -171,6 +171,16 @@ f2dock_add_test(test_dock_context
   LIBS f2dock-engine
 )
 
+# -- PG-range's allocation paths (F1) --
+# alloc_dict() called exit(0) on a failed calloc; it throws now. The success
+# path is what a test can reach, so that is what this covers.
+f2dock_add_test(test_pg_range_alloc
+  SOURCES test_pg_range_alloc.cpp
+  LIBS f2dock-engine
+)
+target_include_directories(test_pg_range_alloc
+  PRIVATE ${CMAKE_SOURCE_DIR}/inc/PG-range)
+
 # -- Bad input does not end the process (F1) --
 # The 53 exit() calls across the engine and its filters are throws now, so a
 # host survives a bad job. The test needs fast-hydro's header as well as the
