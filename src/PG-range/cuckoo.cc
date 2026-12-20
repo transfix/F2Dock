@@ -30,6 +30,8 @@
 #include <math.h>
 #include "cuckoo.h"
 
+#include "f2dock/Error.h"
+
 // struct CuckooHash{
 
 dict_ptr alloc_dict(int tablesize) {
@@ -37,6 +39,9 @@ dict_ptr alloc_dict(int tablesize) {
   dict_ptr D;
 
   D = (dict_ptr)calloc(1, sizeof(dict));
+  if (D == NULL)
+    throw f2dock::error("alloc_dict: failed to allocate the dictionary");
+
   D->size = 0;
   D->tablesize = tablesize;
   D->meansize = 5 * (2 * tablesize) / 12;
@@ -44,12 +49,14 @@ dict_ptr alloc_dict(int tablesize) {
   D->shift = 32 - (int)(log(tablesize) / log(2) + 0.5);
   D->maxchain = 4 + (int)(4 * log(tablesize) / log(2) + 0.5);
   if ((D->T1 = (celltype *)calloc(tablesize, sizeof(celltype))) == NULL) {
-    fprintf(stderr, "Error while allocating mem for T1\n");
-    exit(0);
+    free(D);
+    throw f2dock::error("Error while allocating mem for T1");
   }
   if ((D->T2 = (celltype *)calloc(tablesize, sizeof(celltype))) == NULL) {
-    fprintf(stderr, "Error while allocating mem for T2\n");
-    exit(0);
+    // T1 succeeded, so it has to go back before this leaves.
+    free(D->T1);
+    free(D);
+    throw f2dock::error("Error while allocating mem for T2");
   }
   inithashcuckoo(D->a1);
   inithashcuckoo(D->a2);
