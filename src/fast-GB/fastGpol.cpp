@@ -27,8 +27,18 @@
 #include "fastGpol.h"
 
 #include "f2dock/Error.h"
+#include "f2dock/Messages.h"
+#include <iostream>
 
 using fastGB::fastGpol;
+
+void fastGB::fastGpol::printError(const std::string &msg) const {
+  if (messageSink) {
+    messageSink->message(f2dock::severity::error, msg);
+    return;
+  }
+  std::cerr << "\nError: " << msg << "\n\n";
+}
 
 bool fastGpol::setMinRadius(double minRadius) {
   if (minRadius < 0) {

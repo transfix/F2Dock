@@ -27,6 +27,16 @@
 #include "pseudoGsol.h"
 
 #include "f2dock/Error.h"
+#include "f2dock/Messages.h"
+#include <iostream>
+
+void pseudoGsol::printError(const std::string &msg) const {
+  if (messageSink) {
+    messageSink->message(f2dock::severity::error, msg);
+    return;
+  }
+  std::cerr << "\nError: " << msg << "\n\n";
+}
 
 void pseudoGsol::freeMemory(void) {
   freeMem(staticAtoms);

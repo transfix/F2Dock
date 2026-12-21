@@ -24,6 +24,8 @@
 
 #define PSEUDO_GSOL_H
 
+#include "../f2dock/Messages.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -50,6 +52,15 @@
 #define LID(r, c) (((r) * 4) + (c))
 
 class pseudoGsol {
+public:
+  // Where this filter's messages go. Null means the console, which is
+  // what every caller got before, so an unset sink changes nothing.
+  void setSink(f2dock::message_sink *s) { messageSink = s; }
+
+private:
+  f2dock::message_sink *messageSink = nullptr;
+  void printError(const std::string &msg) const;
+
 private:
   typedef struct {
     char *staticMoleculePQR;

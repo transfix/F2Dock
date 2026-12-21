@@ -199,3 +199,13 @@ f2dock_add_test(test_message_sink
   SOURCES test_message_sink.cpp
   LIBS f2dock-engine
 )
+
+# -- A host can take each filter's messages (F1) --
+# Each filter carries a message_sink handed to it by the job that built it,
+# so a host collects a filter's errors instead of reading the console.
+f2dock_add_test(test_filter_sink
+  SOURCES test_filter_sink.cpp
+  LIBS f2dock-engine fast-clash fast-resCont
+)
+target_include_directories(test_filter_sink
+  PRIVATE ${CMAKE_SOURCE_DIR}/inc/fast-clash ${CMAKE_SOURCE_DIR}/inc/fast-resCont)
