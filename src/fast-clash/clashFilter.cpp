@@ -120,13 +120,14 @@ void clashFilter::setDefaults(void) {
 }
 
 void clashFilter::printCurrentSettings(void) {
-  printf((char *)"\nCurrent Parameter Settings:\n");
-  printf((char *)"\tminRadius = %lf, maxLeafSize = %d, epsilon = %lf, "
-                 "numThreads = %d\n",
-         minRadius, maxLeafSize, epsilon, numThreads);
-  printf(
-      (char *)"\tclasfFrac = %lf, severeClashFrac = %lf, fuzzyFrac = %lf\n\n",
-      clashFrac, severeClashFrac, fuzzyFrac);
+  f2dock::sayf(messageSink, "\nCurrent Parameter Settings:\n");
+  f2dock::sayf(messageSink,
+               "\tminRadius = %lf, maxLeafSize = %d, epsilon = %lf, "
+               "numThreads = %d\n",
+               minRadius, maxLeafSize, epsilon, numThreads);
+  f2dock::sayf(messageSink,
+               "\tclasfFrac = %lf, severeClashFrac = %lf, fuzzyFrac = %lf\n\n",
+               clashFrac, severeClashFrac, fuzzyFrac);
 }
 
 clashFilter::clashFilter(int numStaticAtoms, double *stAtoms,
@@ -192,7 +193,7 @@ clashFilter::clashFilter(int numStaticAtoms, double *stAtoms,
 clashFilter::~clashFilter() {
   freeMemory();
   if (printStatus)
-    printf((char *)"\n");
+    f2dock::sayf(messageSink, "\n");
 }
 
 bool clashFilter::setProximityFactors(double clashFactor,
@@ -205,7 +206,7 @@ bool clashFilter::setProximityFactors(double clashFactor,
 
   clashFrac = clashFactor;
   if (printStatus)
-    printf((char *)"\nclashFactor is set to %lf\n", clashFactor);
+    f2dock::sayf(messageSink, "\nclashFactor is set to %lf\n", clashFactor);
 
   if (severeClashFactor < 0) {
     printError("severeClashFactor must be a non-negative real number!");
@@ -219,7 +220,8 @@ bool clashFilter::setProximityFactors(double clashFactor,
 
   severeClashFrac = severeClashFactor;
   if (printStatus)
-    printf((char *)"\nsevereClashFactor is set to %lf\n", severeClashFactor);
+    f2dock::sayf(messageSink, "\nsevereClashFactor is set to %lf\n",
+                 severeClashFactor);
 
   if (fuzzyFactor < 0) {
     printError("fuzzyFactor must be a non-negative real number!");
@@ -228,7 +230,7 @@ bool clashFilter::setProximityFactors(double clashFactor,
 
   fuzzyFrac = fuzzyFactor;
   if (printStatus)
-    printf((char *)"\nfuzzyFactor is set to %lf\n", fuzzyFactor);
+    f2dock::sayf(messageSink, "\nfuzzyFactor is set to %lf\n", fuzzyFactor);
 
   return true;
 }
@@ -244,7 +246,7 @@ bool clashFilter::setMinRadius(double minRad) {
   buildOctrees();
 
   if (printStatus)
-    printf((char *)"\nminRadius is set to %lf\n", minRad);
+    f2dock::sayf(messageSink, "\nminRadius is set to %lf\n", minRad);
 
   return true;
 }
@@ -260,7 +262,7 @@ bool clashFilter::setMaxLeafSize(int maxLfSize) {
   buildOctrees();
 
   if (printStatus)
-    printf((char *)"\nmaxLeafSize is set to %d\n", maxLfSize);
+    f2dock::sayf(messageSink, "\nmaxLeafSize is set to %d\n", maxLfSize);
 
   return true;
 }
@@ -274,7 +276,7 @@ bool clashFilter::setEpsilon(double eps) {
   epsilon = eps;
 
   if (printStatus)
-    printf((char *)"\nepsilon is set to %lf\n", eps);
+    f2dock::sayf(messageSink, "\nepsilon is set to %lf\n", eps);
 
   return true;
 }
@@ -295,12 +297,13 @@ bool clashFilter::setNumThreads(int nThreads) {
     if (movingAtomsOctreeBuilt)
       fillMovingAtomsSubtreeRootsArray(movingAtomsOctreeRoot, 1);
     if (printStatus)
-      printf((char *)"\nnumThreads is set to %d\n", numThreads);
+      f2dock::sayf(messageSink, "\nnumThreads is set to %d\n", numThreads);
     return true;
   } else {
     movingAtomsSubtreeRoots = movingAtomsSubtreeRootsT;
     if (printStatus)
-      printf((char *)"\nnumThreads remains unchanged ( %d )\n", numThreads);
+      f2dock::sayf(messageSink, "\nnumThreads remains unchanged ( %d )\n",
+                   numThreads);
     return false;
   }
 }
@@ -309,7 +312,7 @@ bool clashFilter::setTransformationMatrix(Matrix transMat) {
   transMatrix.set(transMat);
 
   if (printStatus) {
-    printf((char *)"\nTransformation Matrix is set to:\n");
+    f2dock::sayf(messageSink, "\nTransformation Matrix is set to:\n");
     transMatrix.print();
   }
 
@@ -320,7 +323,7 @@ void clashFilter::setPrintStatus(bool printStat) {
   printStatus = printStat;
 
   if (printStatus)
-    printf((char *)"\nprintStatus is set to true\n");
+    f2dock::sayf(messageSink, "\nprintStatus is set to true\n");
 }
 
 int clashFilter::nextFreeNode(void) {
@@ -359,7 +362,7 @@ void clashFilter::initSubtreeRootServer(void) {
 bool clashFilter::copyAtomsFromArray(int numAtomsSrc, double *atmsSrc,
                                      int *numAtomsDest, ATOM **atmsDest) {
   if (printStatus)
-    printf((char *)"\ncopying atoms from array... ");
+    f2dock::sayf(messageSink, "\ncopying atoms from array... ");
 
   double startT = getTime();
 
@@ -389,8 +392,8 @@ bool clashFilter::copyAtomsFromArray(int numAtomsSrc, double *atmsSrc,
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec, copied %d atoms )\n", endT - startT,
-           numAtomsSrc);
+    f2dock::sayf(messageSink, "done ( %lf sec, copied %d atoms )\n",
+                 endT - startT, numAtomsSrc);
 
   return true;
 }
@@ -597,7 +600,7 @@ void clashFilter::fillMovingAtomsSubtreeRootsArray(int nodeID,
 
 bool clashFilter::buildStaticAtomsOctree(void) {
   if (printStatus)
-    printf((char *)"\nbuilding static atoms octree... ");
+    f2dock::sayf(messageSink, "\nbuilding static atoms octree... ");
 
   double startT = getTime();
 
@@ -644,14 +647,14 @@ bool clashFilter::buildStaticAtomsOctree(void) {
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 
   return true;
 }
 
 bool clashFilter::buildMovingAtomsOctree(void) {
   if (printStatus)
-    printf((char *)"\nbuilding moving atoms octree... ");
+    f2dock::sayf(messageSink, "\nbuilding moving atoms octree... ");
 
   double startT = getTime();
 
@@ -700,7 +703,7 @@ bool clashFilter::buildMovingAtomsOctree(void) {
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 
   return true;
 }
@@ -838,7 +841,8 @@ bool clashFilter::computeInteractions(Matrix transMat, int *nClashes,
     return false;
 
   if (printStatus)
-    printf((char *)"\napproximating interactions and computing clashes... ");
+    f2dock::sayf(messageSink,
+                 "\napproximating interactions and computing clashes... ");
 
   double startT = getTime();
 
@@ -876,7 +880,7 @@ bool clashFilter::computeInteractions(Matrix transMat, int *nClashes,
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 
   return true;
 }
@@ -891,7 +895,7 @@ bool clashFilter::computeInteractionsNaively(Matrix transMat, int *nClashes,
                                              int *nSevereClashes,
                                              double *interactionValue) {
   if (printStatus)
-    printf((char *)"\ncomputing steric interactions naively... ");
+    f2dock::sayf(messageSink, "\ncomputing steric interactions naively... ");
 
   double startT = getTime();
 
@@ -969,7 +973,7 @@ bool clashFilter::computeInteractionsNaively(Matrix transMat, int *nClashes,
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 
   return true;
 }

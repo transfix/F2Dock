@@ -119,10 +119,12 @@ void resContFilter::setDefaults(void) {
 }
 
 void resContFilter::printCurrentSettings(void) {
-  printf("\nCurrent Parameter Settings:\n");
-  printf("\tminRadius = %lf, maxLeafSize = %d, distCutoff = %lf, numThreads = "
-         "%d\n",
-         minRadius, maxLeafSize, distCutoff, numThreads);
+  f2dock::sayf(messageSink, "\nCurrent Parameter Settings:\n");
+  f2dock::sayf(
+      messageSink,
+      "\tminRadius = %lf, maxLeafSize = %d, distCutoff = %lf, numThreads = "
+      "%d\n",
+      minRadius, maxLeafSize, distCutoff, numThreads);
 }
 
 resContFilter::resContFilter(int numStaticAtoms, double *stAtoms,
@@ -164,7 +166,7 @@ resContFilter::resContFilter(int numStaticAtoms, double *stAtoms,
 resContFilter::~resContFilter() {
   freeMemory();
   if (printStatus)
-    printf("\n");
+    f2dock::sayf(messageSink, "\n");
 }
 
 bool resContFilter::readInteractionMatrix(char *intFile) {
@@ -213,7 +215,7 @@ bool resContFilter::setMinRadius(double minRad) {
   buildOctrees();
 
   if (printStatus)
-    printf("\nminRadius is set to %lf\n", minRad);
+    f2dock::sayf(messageSink, "\nminRadius is set to %lf\n", minRad);
 
   return true;
 }
@@ -229,7 +231,7 @@ bool resContFilter::setMaxLeafSize(int maxLfSize) {
   buildOctrees();
 
   if (printStatus)
-    printf("\nmaxLeafSize is set to %d\n", maxLfSize);
+    f2dock::sayf(messageSink, "\nmaxLeafSize is set to %d\n", maxLfSize);
 
   return true;
 }
@@ -246,7 +248,7 @@ bool resContFilter::setDistanceCutoff(double distanceCutoff) {
   buildOctrees();
 
   if (printStatus)
-    printf("\ndistCutoff is set to %lf\n", distanceCutoff);
+    f2dock::sayf(messageSink, "\ndistCutoff is set to %lf\n", distanceCutoff);
 
   return true;
 }
@@ -267,12 +269,13 @@ bool resContFilter::setNumThreads(int nThreads) {
     if (movingAtomsOctreeBuilt)
       fillMovingAtomsSubtreeRootsArray(movingAtomsOctreeRoot, 1);
     if (printStatus)
-      printf("\nnumThreads is set to %d\n", numThreads);
+      f2dock::sayf(messageSink, "\nnumThreads is set to %d\n", numThreads);
     return true;
   } else {
     movingAtomsSubtreeRoots = movingAtomsSubtreeRootsT;
     if (printStatus)
-      printf("\nnumThreads remains unchanged ( %d )\n", numThreads);
+      f2dock::sayf(messageSink, "\nnumThreads remains unchanged ( %d )\n",
+                   numThreads);
     return false;
   }
 }
@@ -281,7 +284,7 @@ bool resContFilter::setTransformationMatrix(Matrix transMat) {
   transMatrix.set(transMat);
 
   if (printStatus) {
-    printf("\nTransformation Matrix is set to:\n");
+    f2dock::sayf(messageSink, "\nTransformation Matrix is set to:\n");
     transMatrix.print();
   }
 
@@ -292,7 +295,7 @@ void resContFilter::setPrintStatus(bool printStat) {
   printStatus = printStat;
 
   if (printStatus)
-    printf("\nprintStatus is set to true\n");
+    f2dock::sayf(messageSink, "\nprintStatus is set to true\n");
 }
 
 int resContFilter::nextFreeNode(void) {
@@ -331,7 +334,7 @@ void resContFilter::initSubtreeRootServer(void) {
 bool resContFilter::copyAtomsFromArray(int numAtomsSrc, double *atmsSrc,
                                        int *numAtomsDest, ATOM **atmsDest) {
   if (printStatus)
-    printf("\ncopying atoms from array... ");
+    f2dock::sayf(messageSink, "\ncopying atoms from array... ");
 
   double startT = getTime();
 
@@ -361,7 +364,8 @@ bool resContFilter::copyAtomsFromArray(int numAtomsSrc, double *atmsSrc,
   double endT = getTime();
 
   if (printStatus)
-    printf("done ( %lf sec, copied %d atoms )\n", endT - startT, numAtomsSrc);
+    f2dock::sayf(messageSink, "done ( %lf sec, copied %d atoms )\n",
+                 endT - startT, numAtomsSrc);
 
   return true;
 }
@@ -557,7 +561,7 @@ void resContFilter::fillMovingAtomsSubtreeRootsArray(int nodeID,
 
 bool resContFilter::buildStaticAtomsOctree(void) {
   if (printStatus)
-    printf("\nbuilding static atoms octree... ");
+    f2dock::sayf(messageSink, "\nbuilding static atoms octree... ");
 
   double startT = getTime();
 
@@ -604,14 +608,14 @@ bool resContFilter::buildStaticAtomsOctree(void) {
   double endT = getTime();
 
   if (printStatus)
-    printf("done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 
   return true;
 }
 
 bool resContFilter::buildMovingAtomsOctree(void) {
   if (printStatus)
-    printf("\nbuilding moving atoms octree... ");
+    f2dock::sayf(messageSink, "\nbuilding moving atoms octree... ");
 
   double startT = getTime();
 
@@ -660,7 +664,7 @@ bool resContFilter::buildMovingAtomsOctree(void) {
   double endT = getTime();
 
   if (printStatus)
-    printf("done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 
   return true;
 }
@@ -784,7 +788,7 @@ bool resContFilter::computeInteractions(Matrix transMat,
     return false;
 
   if (printStatus)
-    printf("\ncomputing residue-residue interactions... ");
+    f2dock::sayf(messageSink, "\ncomputing residue-residue interactions... ");
 
   double startT = getTime();
 
@@ -820,7 +824,7 @@ bool resContFilter::computeInteractions(Matrix transMat,
   double endT = getTime();
 
   if (printStatus)
-    printf("done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 
   return true;
 }
@@ -835,7 +839,8 @@ bool resContFilter::computeInteractionsNaively(Matrix transMat,
                                                double *interactionValuePos,
                                                double *interactionValueNeg) {
   if (printStatus)
-    printf("\ncomputing residue-residue interactions naively... ");
+    f2dock::sayf(messageSink,
+                 "\ncomputing residue-residue interactions naively... ");
 
   double startT = getTime();
 
@@ -872,7 +877,7 @@ bool resContFilter::computeInteractionsNaively(Matrix transMat,
   double endT = getTime();
 
   if (printStatus)
-    printf("done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 
   return true;
 }

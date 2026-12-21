@@ -113,10 +113,11 @@ void fastBornRadius::setDefaults(void) {
 }
 
 void fastBornRadius::printCurrentSettings(void) {
-  printf((char *)"\nCurrent Parameter Settings:\n");
-  printf((char *)"\tminRadius = %lf, maxLeafSize = %d, epsilon = %lf, "
-                 "numThreads = %d\n\n",
-         minRadius, maxLeafSize, epsilon, numThreads);
+  f2dock::sayf(messageSink, "\nCurrent Parameter Settings:\n");
+  f2dock::sayf(messageSink,
+               "\tminRadius = %lf, maxLeafSize = %d, epsilon = %lf, "
+               "numThreads = %d\n\n",
+               minRadius, maxLeafSize, epsilon, numThreads);
 }
 
 fastBornRadius::fastBornRadius(char *qPtsFile, char *atmsPQRFile,
@@ -189,7 +190,7 @@ fastBornRadius::fastBornRadius(char *qPtsFile, int numAtoms, double *atms,
 fastBornRadius::~fastBornRadius() {
   freeMemory();
   if (printStatus)
-    printf((char *)"\n");
+    f2dock::sayf(messageSink, "\n");
 }
 
 bool fastBornRadius::setMinRadius(double minRad) {
@@ -201,7 +202,7 @@ bool fastBornRadius::setMinRadius(double minRad) {
   minRadius = minRad;
 
   if (printStatus)
-    printf((char *)"\nminRadius is set to %lf\n", minRad);
+    f2dock::sayf(messageSink, "\nminRadius is set to %lf\n", minRad);
 
   return true;
 }
@@ -215,7 +216,7 @@ bool fastBornRadius::setMaxLeafSize(int maxLfSize) {
   maxLeafSize = maxLfSize;
 
   if (printStatus)
-    printf((char *)"\nmaxLeafSize is set to %d\n", maxLfSize);
+    f2dock::sayf(messageSink, "\nmaxLeafSize is set to %d\n", maxLfSize);
 
   return true;
 }
@@ -229,7 +230,7 @@ bool fastBornRadius::setEpsilon(double eps) {
   epsilon = eps;
 
   if (printStatus)
-    printf((char *)"\nepsilon is set to %lf\n", eps);
+    f2dock::sayf(messageSink, "\nepsilon is set to %lf\n", eps);
 
   return true;
 }
@@ -244,7 +245,7 @@ bool fastBornRadius::setMaxBornRadius(double maxBornRad) {
   maxBornRadiusInv = 1.0 / maxBornRad;
 
   if (printStatus)
-    printf((char *)"\nmaxBornRadius is set to %lf\n", maxBornRad);
+    f2dock::sayf(messageSink, "\nmaxBornRadius is set to %lf\n", maxBornRad);
 
   return true;
 }
@@ -265,12 +266,13 @@ bool fastBornRadius::setNumThreads(int nThreads) {
     if (atomsOctreeBuilt)
       fillAtomsSubtreeRootsArray(atomsOctreeRoot, 1);
     if (printStatus)
-      printf((char *)"\nnumThreads is set to %d\n", numThreads);
+      f2dock::sayf(messageSink, "\nnumThreads is set to %d\n", numThreads);
     return true;
   } else {
     atomsSubtreeRoots = atomsSubtreeRootsT;
     if (printStatus)
-      printf((char *)"\nnumThreads remains unchanged ( %d )\n", numThreads);
+      f2dock::sayf(messageSink, "\nnumThreads remains unchanged ( %d )\n",
+                   numThreads);
     return false;
   }
 }
@@ -279,7 +281,7 @@ void fastBornRadius::setPrintStatus(bool printStat) {
   printStatus = printStat;
 
   if (printStatus)
-    printf((char *)"\nprintStatus is set to true\n");
+    f2dock::sayf(messageSink, "\nprintStatus is set to true\n");
 }
 
 int fastBornRadius::nextFreeNode(void) {
@@ -317,7 +319,8 @@ void fastBornRadius::initSubtreeRootServer(void) {
 
 bool fastBornRadius::readQPoints(char *qPtsFile) {
   if (printStatus)
-    printf((char *)"\nreading quadrature points from %s... ", qPtsFile);
+    f2dock::sayf(messageSink, "\nreading quadrature points from %s... ",
+                 qPtsFile);
 
   double startT = getTime();
 
@@ -373,15 +376,16 @@ bool fastBornRadius::readQPoints(char *qPtsFile) {
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec, read %d quadrature points )\n",
-           endT - startT, nQPoints);
+    f2dock::sayf(messageSink, "done ( %lf sec, read %d quadrature points )\n",
+                 endT - startT, nQPoints);
 
   return true;
 }
 
 bool fastBornRadius::copyQPointsFromArray(int numQPoints, double *qPts) {
   if (printStatus)
-    printf((char *)"\ncopying quadrature points from input array... ");
+    f2dock::sayf(messageSink,
+                 "\ncopying quadrature points from input array... ");
 
   double startT = getTime();
 
@@ -415,15 +419,15 @@ bool fastBornRadius::copyQPointsFromArray(int numQPoints, double *qPts) {
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec, copied %d quadrature points )\n",
-           endT - startT, nQPoints);
+    f2dock::sayf(messageSink, "done ( %lf sec, copied %d quadrature points )\n",
+                 endT - startT, nQPoints);
 
   return true;
 }
 
 bool fastBornRadius::readAtomsFromPQR(char *atomsFile) {
   if (printStatus)
-    printf((char *)"\nreading atoms from %s... ", atomsFile);
+    f2dock::sayf(messageSink, "\nreading atoms from %s... ", atomsFile);
 
   double startT = getTime();
 
@@ -544,7 +548,8 @@ bool fastBornRadius::readAtomsFromPQR(char *atomsFile) {
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec, read %d atoms )\n", endT - startT, nAtoms);
+    f2dock::sayf(messageSink, "done ( %lf sec, read %d atoms )\n",
+                 endT - startT, nAtoms);
 
   return true;
 }
@@ -564,7 +569,7 @@ bool fastBornRadius::readAtoms(char *atomsFile) {
 
 bool fastBornRadius::copyAtomsFromArray(int numAtoms, double *atms) {
   if (printStatus)
-    printf((char *)"\ncopying atoms from array... ");
+    f2dock::sayf(messageSink, "\ncopying atoms from array... ");
 
   double startT = getTime();
 
@@ -600,8 +605,8 @@ bool fastBornRadius::copyAtomsFromArray(int numAtoms, double *atms) {
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec, copied %d atoms )\n", endT - startT,
-           nAtoms);
+    f2dock::sayf(messageSink, "done ( %lf sec, copied %d atoms )\n",
+                 endT - startT, nAtoms);
 
   return true;
 }
@@ -628,15 +633,16 @@ void fastBornRadius::transformAtomsOctree(int nodeID, double *transMatrix) {
 
 void fastBornRadius::transformAtoms(double *transMatrix) {
   if (printStatus) {
-    printf((char *)"\ntransforming atoms using the following matrix...\n");
+    f2dock::sayf(messageSink,
+                 "\ntransforming atoms using the following matrix...\n");
 
     for (int i = 0; i < 16; i++) {
-      printf((char *)"%20lf  ", transMatrix[i]);
+      f2dock::sayf(messageSink, "%20lf  ", transMatrix[i]);
       if (i % 4 == 3)
-        printf((char *)"\n");
+        f2dock::sayf(messageSink, "\n");
     }
 
-    printf("\n");
+    f2dock::sayf(messageSink, "\n");
   }
 
   double startT = getTime();
@@ -658,7 +664,7 @@ void fastBornRadius::transformAtoms(double *transMatrix) {
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 }
 
 void fastBornRadius::countQPointsOctreeNodesAndSortQPoints(QPOINT *qPts,
@@ -844,7 +850,7 @@ int fastBornRadius::constructQPointsOctree(int qPtsStartID, int qPtsEndID,
 
 bool fastBornRadius::buildQPointsOctree(void) {
   if (printStatus)
-    printf((char *)"\nbuilding quadrature points octree... ");
+    f2dock::sayf(messageSink, "\nbuilding quadrature points octree... ");
 
   double startT = getTime();
 
@@ -893,7 +899,7 @@ bool fastBornRadius::buildQPointsOctree(void) {
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 
   return true;
 }
@@ -1087,7 +1093,7 @@ void fastBornRadius::fillAtomsSubtreeRootsArray(int nodeID,
 
 bool fastBornRadius::buildAtomsOctree(void) {
   if (printStatus)
-    printf((char *)"\nbuilding atoms octree... ");
+    f2dock::sayf(messageSink, "\nbuilding atoms octree... ");
 
   double startT = getTime();
 
@@ -1135,7 +1141,7 @@ bool fastBornRadius::buildAtomsOctree(void) {
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 
   return true;
 }
@@ -1171,7 +1177,7 @@ void fastBornRadius::cleanupPriorComputation(void) {
     return;
 
   if (printStatus)
-    printf((char *)"\ncleaning up prior computation... ");
+    f2dock::sayf(messageSink, "\ncleaning up prior computation... ");
 
   double startT = getTime();
 
@@ -1188,7 +1194,7 @@ void fastBornRadius::cleanupPriorComputation(void) {
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 }
 
 void fastBornRadius::approximateIntegrals(int nodeA, int nodeQ) {
@@ -1329,7 +1335,7 @@ bool fastBornRadius::computeBornRadii(void) {
   buildOctrees();
 
   if (printStatus)
-    printf((char *)"\napproximating integrals and Born radii... ");
+    f2dock::sayf(messageSink, "\napproximating integrals and Born radii... ");
 
   double startT = getTime();
 
@@ -1364,7 +1370,7 @@ bool fastBornRadius::computeBornRadii(void) {
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 
   fastBRTime = endT - startT;
 
@@ -1376,7 +1382,7 @@ bool fastBornRadius::computeBornRadiiNaively(void) {
     return false;
 
   if (printStatus)
-    printf((char *)"\ncomputing Born radii naively... ");
+    f2dock::sayf(messageSink, "\ncomputing Born radii naively... ");
 
   double startT = getTime();
 
@@ -1425,7 +1431,7 @@ bool fastBornRadius::computeBornRadiiNaively(void) {
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 
   naiveBRTime = endT - startT;
 
@@ -1434,7 +1440,7 @@ bool fastBornRadius::computeBornRadiiNaively(void) {
 
 bool fastBornRadius::getQPoints(int *numQPoints, double **qPts) {
   if (printStatus)
-    printf((char *)"\ngetting quadrature points... ");
+    f2dock::sayf(messageSink, "\ngetting quadrature points... ");
 
   double startT = getTime();
 
@@ -1462,15 +1468,15 @@ bool fastBornRadius::getQPoints(int *numQPoints, double **qPts) {
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec, got %d quadrature points )\n",
-           endT - startT, nQPoints);
+    f2dock::sayf(messageSink, "done ( %lf sec, got %d quadrature points )\n",
+                 endT - startT, nQPoints);
 
   return true;
 }
 
 bool fastBornRadius::getAtomsPQR(int *numAtoms, double **atomsPQR) {
   if (printStatus)
-    printf((char *)"\ngetting atoms ( PQR )... ");
+    f2dock::sayf(messageSink, "\ngetting atoms ( PQR )... ");
 
   double startT = getTime();
 
@@ -1496,7 +1502,8 @@ bool fastBornRadius::getAtomsPQR(int *numAtoms, double **atomsPQR) {
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec, got %d atoms )\n", endT - startT, nAtoms);
+    f2dock::sayf(messageSink, "done ( %lf sec, got %d atoms )\n", endT - startT,
+                 nAtoms);
 
   return true;
 }
@@ -1504,7 +1511,7 @@ bool fastBornRadius::getAtomsPQR(int *numAtoms, double **atomsPQR) {
 bool fastBornRadius::getAtomsPQRR(int *numAtoms, double **atomsPQRR,
                                   bool getNaiveR) {
   if (printStatus)
-    printf((char *)"\ngetting atoms ( PQRR )... ");
+    f2dock::sayf(messageSink, "\ngetting atoms ( PQRR )... ");
 
   double startT = getTime();
 
@@ -1535,7 +1542,8 @@ bool fastBornRadius::getAtomsPQRR(int *numAtoms, double **atomsPQRR,
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec, got %d atoms )\n", endT - startT, nAtoms);
+    f2dock::sayf(messageSink, "done ( %lf sec, got %d atoms )\n", endT - startT,
+                 nAtoms);
 
   return true;
 }
@@ -1546,7 +1554,7 @@ bool fastBornRadius::getAtomsPQRR(int *numAtoms, double **atomsPQRR) {
 
 double *fastBornRadius::getBornRadii(void) {
   if (printStatus)
-    printf((char *)"\ncopying computed Born radii... ");
+    f2dock::sayf(messageSink, "\ncopying computed Born radii... ");
 
   double startT = getTime();
 
@@ -1576,7 +1584,7 @@ double *fastBornRadius::getBornRadii(void) {
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 
   return BornR;
 }
@@ -1586,7 +1594,7 @@ double *fastBornRadius::getNaiveBornRadii(void) {
     computeBornRadiiNaively();
 
   if (printStatus)
-    printf((char *)"\ncopying naively computed Born radii... ");
+    f2dock::sayf(messageSink, "\ncopying naively computed Born radii... ");
 
   double startT = getTime();
 
@@ -1605,14 +1613,14 @@ double *fastBornRadius::getNaiveBornRadii(void) {
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 
   return naiveBornR;
 }
 
 double *fastBornRadius::getIntegrals(void) {
   if (printStatus)
-    printf((char *)"\ncopying computed integrals... ");
+    f2dock::sayf(messageSink, "\ncopying computed integrals... ");
 
   double startT = getTime();
 
@@ -1645,7 +1653,7 @@ double *fastBornRadius::getIntegrals(void) {
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 
   return integrals;
 }
@@ -1672,7 +1680,8 @@ bool fastBornRadius::writeBornRadiiToFile(char *outFile) {
     return false;
 
   if (printStatus)
-    printf((char *)"\nwriting computed Born radii to %s... ", outFile);
+    f2dock::sayf(messageSink, "\nwriting computed Born radii to %s... ",
+                 outFile);
 
   double startT = getTime();
 
@@ -1695,7 +1704,7 @@ bool fastBornRadius::writeBornRadiiToFile(char *outFile) {
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 
   return true;
 }
@@ -1713,7 +1722,8 @@ bool fastBornRadius::writePQRRFile(char *outFile) {
   }
 
   if (printStatus)
-    printf((char *)"\nwriting computed Born radii to %s... ", outFile);
+    f2dock::sayf(messageSink, "\nwriting computed Born radii to %s... ",
+                 outFile);
 
   double startT = getTime();
 
@@ -1738,7 +1748,7 @@ bool fastBornRadius::writePQRRFile(char *outFile) {
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 
   return true;
 }
@@ -1761,8 +1771,9 @@ bool fastBornRadius::writeFastAndNaiveBornRadiiToFile(char *outFile) {
   }
 
   if (printStatus)
-    printf(
-        (char *)"\nwriting both fast and naively computed Born radii to %s... ",
+    f2dock::sayf(
+        messageSink,
+        "\nwriting both fast and naively computed Born radii to %s... ",
         outFile);
 
   double startT = getTime();
@@ -1821,7 +1832,7 @@ bool fastBornRadius::writeFastAndNaiveBornRadiiToFile(char *outFile) {
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 
   return true;
 }
@@ -1835,7 +1846,8 @@ bool fastBornRadius::writeIntegralsToFile(char *outFile) {
     return false;
 
   if (printStatus)
-    printf((char *)"\nwriting computed integrals to %s... ", outFile);
+    f2dock::sayf(messageSink, "\nwriting computed integrals to %s... ",
+                 outFile);
 
   double startT = getTime();
 
@@ -1861,7 +1873,7 @@ bool fastBornRadius::writeIntegralsToFile(char *outFile) {
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 
   return true;
 }

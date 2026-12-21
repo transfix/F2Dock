@@ -119,17 +119,19 @@ void fastLJ::setDefaults(void) {
 }
 
 void fastLJ::printCurrentSettings(void) {
-  printf("\nCurrent Parameter Settings:\n");
-  printf("\tminRadius = %lf, maxLeafSize = %d, minInterAtomDist = %lf, epsilon "
-         "= %lf, numThreads = %d\n",
-         minRadius, maxLeafSize, minInterAtomDist, epsilon, numThreads);
+  f2dock::sayf(messageSink, "\nCurrent Parameter Settings:\n");
+  f2dock::sayf(
+      messageSink,
+      "\tminRadius = %lf, maxLeafSize = %d, minInterAtomDist = %lf, epsilon "
+      "= %lf, numThreads = %d\n",
+      minRadius, maxLeafSize, minInterAtomDist, epsilon, numThreads);
 #ifdef USE_SSE
   if (useSSEFunctions)
-    printf("\tuse intrinsic SSE functions: YES\n");
+    f2dock::sayf(messageSink, "\tuse intrinsic SSE functions: YES\n");
   else
-    printf("\tuse intrinsic SSE functions: NO\n");
+    f2dock::sayf(messageSink, "\tuse intrinsic SSE functions: NO\n");
 #else
-  printf("\tuse intrinsic SSE functions: NO\n");
+  f2dock::sayf(messageSink, "\tuse intrinsic SSE functions: NO\n");
 #endif
 }
 
@@ -241,7 +243,7 @@ fastLJ::fastLJ(char *paramFile) {
 fastLJ::~fastLJ() {
   freeMemory();
   if (printStatus)
-    printf("\n");
+    f2dock::sayf(messageSink, "\n");
 }
 
 bool fastLJ::setMinRadius(double minRad) {
@@ -265,7 +267,7 @@ bool fastLJ::setMinRadius(double minRad) {
     buildOctrees();
 
   if (printStatus)
-    printf("\nminRadius is set to %lf\n", minRad);
+    f2dock::sayf(messageSink, "\nminRadius is set to %lf\n", minRad);
 
   return true;
 }
@@ -291,7 +293,7 @@ bool fastLJ::setMaxLeafSize(int maxLfSize) {
     buildOctrees();
 
   if (printStatus)
-    printf("\nmaxLeafSize is set to %d\n", maxLfSize);
+    f2dock::sayf(messageSink, "\nmaxLeafSize is set to %d\n", maxLfSize);
 
   return true;
 }
@@ -313,7 +315,8 @@ bool fastLJ::setMinInterAtomDist(double minAtomDist) {
     buildOctrees();
 
   if (printStatus)
-    printf("\nminInterAtomDist is set to %lf\n", minAtomDist);
+    f2dock::sayf(messageSink, "\nminInterAtomDist is set to %lf\n",
+                 minAtomDist);
 
   return true;
 }
@@ -327,7 +330,7 @@ bool fastLJ::setEpsilon(double eps) {
   epsilon = eps;
 
   if (printStatus)
-    printf("\nepsilon is set to %lf\n", eps);
+    f2dock::sayf(messageSink, "\nepsilon is set to %lf\n", eps);
 
   return true;
 }
@@ -338,13 +341,13 @@ void fastLJ::useSSE(bool useSSEFuncs) {
 
   if (printStatus) {
     if (useSSEFuncs)
-      printf("\nSSE functions will be used\n");
+      f2dock::sayf(messageSink, "\nSSE functions will be used\n");
     else
-      printf("\nSSE functions will not be used\n");
+      f2dock::sayf(messageSink, "\nSSE functions will not be used\n");
   }
 #else
   if (printStatus && useSSEFuncs)
-    printf("\nplease recompile with sse=true\n");
+    f2dock::sayf(messageSink, "\nplease recompile with sse=true\n");
   useSSEFunctions = false;
 #endif
 }
@@ -354,10 +357,11 @@ void fastLJ::setTransformationMatrix(double *transMat) {
     transMatrix[i] = transMat[i];
 
   if (printStatus) {
-    printf("\nTransformation Matrix is set to:\n");
+    f2dock::sayf(messageSink, "\nTransformation Matrix is set to:\n");
     for (int i = 0; i < 16; i++)
-      printf("%8.3lf%s", transMatrix[i], ((i + 1) % 4) ? "  " : "\n");
-    printf("\n");
+      f2dock::sayf(messageSink, "%8.3lf%s", transMatrix[i],
+                   ((i + 1) % 4) ? "  " : "\n");
+    f2dock::sayf(messageSink, "\n");
   }
 }
 
@@ -365,7 +369,7 @@ void fastLJ::setPrintStatus(bool printStat) {
   printStatus = printStat;
 
   if (printStatus)
-    printf("\nprintStatus is set to true\n");
+    f2dock::sayf(messageSink, "\nprintStatus is set to true\n");
 }
 
 void fastLJ::transformMovingAtoms(int threadID, double *transMat) {
@@ -488,7 +492,7 @@ bool fastLJ::getParamsFromFile(char *paramFile, char **staticAtomsFile,
 
 bool fastLJ::readAtomsFromPQR(char *atomsFile, int *numAtoms, ATOM **atms) {
   if (printStatus)
-    printf("\nreading atoms from %s... ", atomsFile);
+    f2dock::sayf(messageSink, "\nreading atoms from %s... ", atomsFile);
 
   double startT = getTime();
 
@@ -624,14 +628,15 @@ bool fastLJ::readAtomsFromPQR(char *atomsFile, int *numAtoms, ATOM **atms) {
   double endT = getTime();
 
   if (printStatus)
-    printf("done ( %lf sec, read %d atoms )\n", endT - startT, nAtoms);
+    f2dock::sayf(messageSink, "done ( %lf sec, read %d atoms )\n",
+                 endT - startT, nAtoms);
 
   return true;
 }
 
 bool fastLJ::readAtomsFromPDB(char *atomsFile, int *numAtoms, ATOM **atms) {
   if (printStatus)
-    printf("\nreading atoms from %s... ", atomsFile);
+    f2dock::sayf(messageSink, "\nreading atoms from %s... ", atomsFile);
 
   double startT = getTime();
 
@@ -753,7 +758,8 @@ bool fastLJ::readAtomsFromPDB(char *atomsFile, int *numAtoms, ATOM **atms) {
   double endT = getTime();
 
   if (printStatus)
-    printf("done ( %lf sec, read %d atoms )\n", endT - startT, nAtoms);
+    f2dock::sayf(messageSink, "done ( %lf sec, read %d atoms )\n",
+                 endT - startT, nAtoms);
 
   return true;
 }
@@ -780,7 +786,7 @@ bool fastLJ::copyAtomsFromArray(int numAtomsSrc, double *atmsSrcXYZ,
                                 char *atmsSrcType, int *numAtomsDest,
                                 ATOM **atmsDest) {
   if (printStatus)
-    printf("\ncopying atoms from array... ");
+    f2dock::sayf(messageSink, "\ncopying atoms from array... ");
 
   double startT = getTime();
 
@@ -866,7 +872,8 @@ bool fastLJ::copyAtomsFromArray(int numAtomsSrc, double *atmsSrcXYZ,
   double endT = getTime();
 
   if (printStatus)
-    printf("done ( %lf sec, copied %d atoms )\n", endT - startT, numAtomsSrc);
+    f2dock::sayf(messageSink, "done ( %lf sec, copied %d atoms )\n",
+                 endT - startT, numAtomsSrc);
 
   return true;
 }
@@ -1131,7 +1138,7 @@ int fastLJ::constructAtomsOctree(int *atomsStartID, int *atomsEndID,
 
 bool fastLJ::buildStaticAtomsOctree(void) {
   if (printStatus)
-    printf("\nbuilding static atoms octree... ");
+    f2dock::sayf(messageSink, "\nbuilding static atoms octree... ");
 
   double startT = getTime();
 
@@ -1193,7 +1200,7 @@ bool fastLJ::buildStaticAtomsOctree(void) {
   double endT = getTime();
 
   if (printStatus)
-    printf("done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 
   return true;
 }
@@ -1202,7 +1209,7 @@ bool fastLJ::buildMovingAtomsOctree(void) {
   // cout << "Also here" << endl;
   printStatus = true;
   if (printStatus)
-    printf("\nbuilding moving atoms octree... ");
+    f2dock::sayf(messageSink, "\nbuilding moving atoms octree... ");
   // cout << endl;
 
   double startT = getTime();
@@ -1282,7 +1289,7 @@ bool fastLJ::buildMovingAtomsOctree(void) {
   double endT = getTime();
 
   if (printStatus)
-    printf("done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 
   return true;
 }
@@ -1509,7 +1516,7 @@ bool fastLJ::computePotential(int threadID, double *transMat, double *LJPot) {
     return false;
 
   if (printStatus)
-    printf("\napproximating Lennard-Jones potential... ");
+    f2dock::sayf(messageSink, "\napproximating Lennard-Jones potential... ");
 
   double startT = getTime();
 
@@ -1521,7 +1528,7 @@ bool fastLJ::computePotential(int threadID, double *transMat, double *LJPot) {
   double endT = getTime();
 
   if (printStatus)
-    printf("done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 
   return true;
 }
@@ -1533,7 +1540,8 @@ bool fastLJ::computePotential(int threadID, double *LJPot) {
 void fastLJ::computePotentialNaively(int threadID, double *transMat,
                                      double *LJPot) {
   if (printStatus)
-    printf("\ncomputing Lennard-Jones potential naively... ");
+    f2dock::sayf(messageSink,
+                 "\ncomputing Lennard-Jones potential naively... ");
 
   double startT = getTime();
 
@@ -1576,7 +1584,7 @@ void fastLJ::computePotentialNaively(int threadID, double *transMat,
   double endT = getTime();
 
   if (printStatus)
-    printf("done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 }
 
 void fastLJ::computePotentialNaively(int threadID, double *LJPot) {

@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.16)
 
+# Before everything else: the filter libraries below link f2dock-messages,
+# and a target has to exist by the time it is named.
+ADD_SUBDIRECTORY (messages)
+
 ADD_SUBDIRECTORY (fft-utils)
 ADD_SUBDIRECTORY (math)
 ADD_SUBDIRECTORY (misc-ident)

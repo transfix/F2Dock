@@ -19,6 +19,9 @@ LINK_DIRECTORIES(
 
 
 SET(F2DOCK_LINK_LIBS 
+  # say() and sayf() live in src/messages now, because the filters call
+  # them too and are linked without the engine. See src/messages.
+  f2dock-messages
   fast-clash
   fast-GB 
   fast-hydro

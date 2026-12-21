@@ -49,7 +49,7 @@ bool fastGpol::setMinRadius(double minRadius) {
   minRad = minRadius;
 
   if (printStatus)
-    printf((char *)"\nminRadius is set to %lf\n", minRadius);
+    f2dock::sayf(messageSink, "\nminRadius is set to %lf\n", minRadius);
 
   return true;
 }
@@ -63,7 +63,7 @@ bool fastGpol::setMaxLeafSize(int maxLfSize) {
   maxLeafAtoms = maxLfSize;
 
   if (printStatus)
-    printf((char *)"\nmaxLeafSize is set to %d\n", maxLfSize);
+    f2dock::sayf(messageSink, "\nmaxLeafSize is set to %d\n", maxLfSize);
 
   return true;
 }
@@ -77,7 +77,7 @@ bool fastGpol::setEpsilon(double eps) {
   epsilon = eps;
 
   if (printStatus)
-    printf((char *)"\nepsilon is set to %lf\n", eps);
+    f2dock::sayf(messageSink, "\nepsilon is set to %lf\n", eps);
 
   return true;
 }
@@ -91,7 +91,7 @@ bool fastGpol::setNumThreads(int nThreads) {
   numThreads = nThreads;
 
   if (printStatus)
-    printf((char *)"\nnumThreads is set to %d\n", nThreads);
+    f2dock::sayf(messageSink, "\nnumThreads is set to %d\n", nThreads);
 
   return true;
 }
@@ -105,7 +105,7 @@ bool fastGpol::setIonDielectric(double e_ion) {
   e_in = e_ion;
 
   if (printStatus)
-    printf((char *)"\nIon dielectric is set to %lf\n", e_ion);
+    f2dock::sayf(messageSink, "\nIon dielectric is set to %lf\n", e_ion);
 
   return true;
 }
@@ -119,7 +119,7 @@ bool fastGpol::setSolventDielectric(double e_sol) {
   e_out = e_sol;
 
   if (printStatus)
-    printf((char *)"\nSolvent dielectric is set to %lf\n", e_sol);
+    f2dock::sayf(messageSink, "\nSolvent dielectric is set to %lf\n", e_sol);
 
   return true;
 }
@@ -129,9 +129,9 @@ void fastGpol::useApproxMathFunctions(bool approxMath) {
 
   if (printStatus) {
     if (useApproxMath)
-      printf((char *)"\nApproximate math functions will be used\n");
+      f2dock::sayf(messageSink, "\nApproximate math functions will be used\n");
     else
-      printf((char *)"\nExact math functions will be used\n");
+      f2dock::sayf(messageSink, "\nExact math functions will be used\n");
   }
 }
 
@@ -139,26 +139,28 @@ void fastGpol::setPrintStatus(bool printStat) {
   printStatus = printStat;
 
   if (printStatus)
-    printf((char *)"\nprintStatus is set to true\n");
+    f2dock::sayf(messageSink, "\nprintStatus is set to true\n");
 }
 
 void fastGpol::printCurrentSettings(void) {
-  printf((char *)"\nCurrent Parameter Settings:\n");
-  printf((char *)"\n\tminRadius = %lf, maxLeafSize = %d, epsilon = %lf, "
-                 "numThreads = %d, numAtoms = %d\n",
-         minRad, maxLeafAtoms, epsilon, numThreads, numAtoms);
-  printf((char *)"\tDielectric constants: ion = %lf, solvent = %lf\n", e_in,
-         e_out);
+  f2dock::sayf(messageSink, "\nCurrent Parameter Settings:\n");
+  f2dock::sayf(messageSink,
+               "\n\tminRadius = %lf, maxLeafSize = %d, epsilon = %lf, "
+               "numThreads = %d, numAtoms = %d\n",
+               minRad, maxLeafAtoms, epsilon, numThreads, numAtoms);
+  f2dock::sayf(messageSink,
+               "\tDielectric constants: ion = %lf, solvent = %lf\n", e_in,
+               e_out);
 
   if (useApproxMath)
-    printf((char *)"\tUse approximate math functions: YES\n");
+    f2dock::sayf(messageSink, "\tUse approximate math functions: YES\n");
   else
-    printf((char *)"\tUse approximate math functions: NO\n");
+    f2dock::sayf(messageSink, "\tUse approximate math functions: NO\n");
 
 #ifdef USE_SSE
-  printf((char *)"\tUse intrinsic SSE functions: YES\n\n");
+  f2dock::sayf(messageSink, "\tUse intrinsic SSE functions: YES\n\n");
 #else
-  printf((char *)"\tUse intrinsic SSE functions: NO\n\n");
+  f2dock::sayf(messageSink, "\tUse intrinsic SSE functions: NO\n\n");
 #endif
 }
 
@@ -225,14 +227,14 @@ fastGpol::fastGpol(int nAtoms, double *pqrR) { fastGpol(nAtoms, pqrR, true); }
 fastGpol::~fastGpol() {
   freeMemory();
   if (printStatus)
-    printf((char *)"\n");
+    f2dock::sayf(messageSink, "\n");
 }
 
 bool fastGpol::readFromPQRRFile(char *fname) {
   FILE *fp;
 
   if (printStatus)
-    printf((char *)"\nreading from PQRR file %s... ", fname);
+    f2dock::sayf(messageSink, "\nreading from PQRR file %s... ", fname);
 
   double startT = getTime();
 
@@ -294,15 +296,15 @@ bool fastGpol::readFromPQRRFile(char *fname) {
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec, read %d atoms )\n", endT - startT,
-           numAtoms);
+    f2dock::sayf(messageSink, "done ( %lf sec, read %d atoms )\n",
+                 endT - startT, numAtoms);
 
   return true;
 }
 
 bool fastGpol::readFromPQRRArray(int nAtoms, double *pqrR) {
   if (printStatus)
-    printf((char *)"\ncopying data from input array... ");
+    f2dock::sayf(messageSink, "\ncopying data from input array... ");
 
   double startT = getTime();
 
@@ -332,15 +334,15 @@ bool fastGpol::readFromPQRRArray(int nAtoms, double *pqrR) {
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec, copied %d atoms )\n", endT - startT,
-           numAtoms);
+    f2dock::sayf(messageSink, "done ( %lf sec, copied %d atoms )\n",
+                 endT - startT, numAtoms);
 
   return true;
 }
 
 bool fastGpol::initDataStructures(void) {
   if (printStatus)
-    printf((char *)"\ninitializing data structures... ");
+    f2dock::sayf(messageSink, "\ninitializing data structures... ");
 
   double startT = getTime();
 
@@ -399,14 +401,14 @@ bool fastGpol::initDataStructures(void) {
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 
   return true;
 }
 
 void fastGpol::computeQuadGpol(double *Gpol) {
   if (printStatus)
-    printf((char *)"\ncomputing G_pol naively... ");
+    f2dock::sayf(messageSink, "\ncomputing G_pol naively... ");
 
   double startT = getTime();
 
@@ -431,7 +433,7 @@ void fastGpol::computeQuadGpol(double *Gpol) {
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 }
 
 int fastGpol::nextJob(int &nodeI, int &nodeJ) {
@@ -1004,7 +1006,7 @@ void fastGpol::computeThreadedFastGpol(int threadID, OCTREE_NODE *octree,
 
 void fastGpol::computeFastGpol(double *Gpol) {
   if (printStatus)
-    printf((char *)"\napproximating G_pol... ");
+    f2dock::sayf(messageSink, "\napproximating G_pol... ");
 
   double startT = getTime();
 
@@ -1081,5 +1083,5 @@ void fastGpol::computeFastGpol(double *Gpol) {
   double endT = getTime();
 
   if (printStatus)
-    printf((char *)"done ( %lf sec )\n", endT - startT);
+    f2dock::sayf(messageSink, "done ( %lf sec )\n", endT - startT);
 }
