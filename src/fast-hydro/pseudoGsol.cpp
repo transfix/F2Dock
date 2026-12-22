@@ -1339,7 +1339,8 @@ bool pseudoGsol::getParamsFromFile(PARAMS_IN *p, char *paramFile,
       else if (!strcasecmp(val, (char *)"false"))
         p->useInterfacePropensity = false;
       else {
-        printf((char *)"Error: %s must be a Boolean value!\n", key);
+        f2dock::sayf(messageSink, f2dock::severity::error,
+                     "Error: %s must be a Boolean value!\n", key);
         return false;
       }
     } else if (!strcasecmp(key, (char *)"perResidueHydrophobicity")) {
@@ -1348,7 +1349,8 @@ bool pseudoGsol::getParamsFromFile(PARAMS_IN *p, char *paramFile,
       else if (!strcasecmp(val, (char *)"false"))
         p->perResidueHydrophobicity = false;
       else {
-        printf((char *)"Error: %s must be a Boolean value!\n", key);
+        f2dock::sayf(messageSink, f2dock::severity::error,
+                     "Error: %s must be a Boolean value!\n", key);
         return false;
       }
     } else if (!strcasecmp(key, (char *)"numThreads")) {

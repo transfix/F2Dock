@@ -12,3 +12,9 @@ INCLUDE_DIRECTORIES(
 )
 
 ADD_LIBRARY (fast-resCont STATIC ${SOURCE_FILES} ${INCLUDE_FILES})
+
+# This filter reports progress and errors through a f2dock::message_sink,
+# so it needs say()/sayf(). PUBLIC, so a program linking this library
+# gets them without naming them.
+TARGET_LINK_LIBRARIES(fast-resCont PUBLIC f2dock-messages)
+
