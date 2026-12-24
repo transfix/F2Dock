@@ -565,17 +565,18 @@ TopValues::computeAndPrintRMSD(int i, int j, int k, int c, FFTW_complex *grid,
       double score = realSCWeight * grid[c][0] + imaginarySCWeight * grid[c][1];
       double rss = 0.0, rcc = 0.0, rsc = 0.0, iss = 0.0, icc = 0.0, isc = 0.0;
 
-      printf("%16.5f %16.5f %16.5f %16.5f %16.5f %16.5f %16.5f ",
-             score / pr->functionScaleFactor, rss / pr->functionScaleFactor,
-             rcc / pr->functionScaleFactor, rsc / pr->functionScaleFactor,
-             iss / pr->functionScaleFactor, icc / pr->functionScaleFactor,
-             isc / pr->functionScaleFactor);
+      sayf(pr->pri->ctx.sink,
+           "%16.5f %16.5f %16.5f %16.5f %16.5f %16.5f %16.5f ",
+           score / pr->functionScaleFactor, rss / pr->functionScaleFactor,
+           rcc / pr->functionScaleFactor, rsc / pr->functionScaleFactor,
+           iss / pr->functionScaleFactor, icc / pr->functionScaleFactor,
+           isc / pr->functionScaleFactor);
 
       for (int s = 0; s < 4; s++)
         for (int t = 0; t < 4; t++)
-          printf("%9.3f ", transformation.get(s, t));
+          sayf(pr->pri->ctx.sink, "%9.3f ", transformation.get(s, t));
 
-      printf("%2d %9.3f\n", conformationIndex, rmsd);
+      sayf(pr->pri->ctx.sink, "%2d %9.3f\n", conformationIndex, rmsd);
     }
   }
 }
@@ -663,16 +664,17 @@ bool TopValues::updateTopPositions(
             double icc = coreCoreGrid[c][1];
             double isc = skinCoreGrid[c][1];
 
-            printf("%16.5f %16.5f %16.5f %16.5f %16.5f %16.5f %16.5f ",
-                   score / functionScaleFactor, rss / functionScaleFactor,
-                   rcc / functionScaleFactor, rsc / functionScaleFactor,
-                   iss / functionScaleFactor, icc / functionScaleFactor,
-                   isc / functionScaleFactor);
+            sayf(pr->pri->ctx.sink,
+                 "%16.5f %16.5f %16.5f %16.5f %16.5f %16.5f %16.5f ",
+                 score / functionScaleFactor, rss / functionScaleFactor,
+                 rcc / functionScaleFactor, rsc / functionScaleFactor,
+                 iss / functionScaleFactor, icc / functionScaleFactor,
+                 isc / functionScaleFactor);
 
             for (int i = 0; i < 4; i++)
               for (int j = 0; j < 4; j++)
-                printf("%9.3f ", transformation.get(i, j));
-            printf("%2d %9.3f\n", conf, rmsd);
+                sayf(pr->pri->ctx.sink, "%9.3f ", transformation.get(i, j));
+            sayf(pr->pri->ctx.sink, "%2d %9.3f\n", conf, rmsd);
           }
         }
 #endif

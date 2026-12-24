@@ -37,6 +37,14 @@
 #include <string>
 #include <vector>
 
+// createValidOutputMap is internal to Docking.cpp -- it is in no header, so the
+// declaration is repeated here. It has external linkage, so it must sit
+// outside the anonymous namespace below; a signature that drifts from the
+// definition fails to link rather than binding to something else.
+void createValidOutputMap(FFTW_complex *staticMol, int n, int minRadMovingMol,
+                          int maxRadMovingMol, bool narrowBand,
+                          int *validOutputMap, f2dock::message_sink *sink);
+
 namespace {
 
 // What a host would write: keep every message, in order, with its severity.
@@ -127,6 +135,97 @@ TEST(MessageSink, ANullSinkIsNotADroppedMessage) {
   testing::internal::CaptureStderr();
   f2dock::say(nullptr, f2dock::severity::error, "to stderr\n");
   EXPECT_EQ(testing::internal::GetCapturedStderr(), "to stderr\n");
+}
+
+// -- The engine's remaining writes (F1 increment 7) --
+//
+// What the engine still wrote to the console sat almost entirely in functions
+// that already carry the job: both build_fks overloads take PARAMS_IN,
+// printIntermediateStats and applyRotations take PARAMS, applyFilters takes
+// FILTER_PARAMS, and TopValues' two printing methods take PARAMS as well. Those
+// needed no new plumbing, so what shows their text is unchanged is that only
+// the call prefix moved -- checked by walking the bytes of each file -- and
+// that the integration goldens still match, a null sink writing what printf
+// wrote.
+//
+// createValidOutputMap was the exception: it took no job at all, so it gained a
+// sink parameter and its two callers in dockingMain pass pr->ctx.sink. That is
+// the one piece of new plumbing in this increment, so it is the piece these
+// cases cover.
+//
+// Note that the percentage in the second message is not asserted exactly. The
+// function plans its FFTs with FFTW_MEASURE after filling the input arrays, and
+// FFTW_MEASURE overwrites its input while planning, so the figure it reports is
+// not reproducible. That is a defect in the function, older than this change
+// and left alone by it.
+TEST(MessageSink, CreateValidOutputMapReportsThroughTheSink) {
+  const int n = 8;
+  const int n3 = n * n * n;
+
+  FFTW_complex *mol = (FFTW_complex *)FFTW_malloc(sizeof(FFTW_complex) * n3);
+  ASSERT_NE(mol, nullptr);
+  for (int c = 0; c < n3; c++) {
+    mol[c][0] = 1.0;
+    mol[c][1] = 0.0;
+  }
+  std::vector<int> map(n3, 0);
+
+  recording_sink sink;
+  createValidOutputMap(mol, n, 1, 2, true, map.data(), &sink);
+  FFTW_free(mol);
+
+  ASSERT_EQ(sink.entries.size(), 2u);
+  EXPECT_EQ(sink.entries[0].text, "\nmaxRadMovingMol = 2");
+  EXPECT_EQ(sink.entries[0].level, f2dock::severity::info);
+  EXPECT_EQ(sink.entries[1].text.rfind("\nExcluded ( outer band ): ", 0), 0u);
+  EXPECT_NE(sink.entries[1].text.find(" %\n"), std::string::npos);
+  EXPECT_EQ(sink.entries[1].level, f2dock::severity::info);
+}
+
+// Both writes are inside the narrow-band branch, so a run that does not ask for
+// it says nothing at all. Without this case the one above would pass just as
+// well if the writes had been hoisted out of their branch.
+TEST(MessageSink, CreateValidOutputMapSaysNothingWithoutTheNarrowBand) {
+  const int n = 8;
+  const int n3 = n * n * n;
+
+  FFTW_complex *mol = (FFTW_complex *)FFTW_malloc(sizeof(FFTW_complex) * n3);
+  ASSERT_NE(mol, nullptr);
+  for (int c = 0; c < n3; c++)
+    mol[c][0] = mol[c][1] = 0.0;
+  std::vector<int> map(n3, 0);
+
+  recording_sink sink;
+  createValidOutputMap(mol, n, 1, 2, false, map.data(), &sink);
+  FFTW_free(mol);
+
+  EXPECT_TRUE(sink.entries.empty());
+  // and it still did its own job
+  EXPECT_EQ(map[0], 1);
+  EXPECT_EQ(map[n3 - 1], 1);
+}
+
+// A host that installs no sink gets the console, here as everywhere else: the
+// command line's output does not change because these two calls moved.
+TEST(MessageSink, CreateValidOutputMapWithoutASinkStillWritesToTheConsole) {
+  const int n = 8;
+  const int n3 = n * n * n;
+
+  FFTW_complex *mol = (FFTW_complex *)FFTW_malloc(sizeof(FFTW_complex) * n3);
+  ASSERT_NE(mol, nullptr);
+  for (int c = 0; c < n3; c++) {
+    mol[c][0] = 1.0;
+    mol[c][1] = 0.0;
+  }
+  std::vector<int> map(n3, 0);
+
+  testing::internal::CaptureStdout();
+  createValidOutputMap(mol, n, 1, 2, true, map.data(), nullptr);
+  const std::string out = testing::internal::GetCapturedStdout();
+  FFTW_free(mol);
+
+  EXPECT_NE(out.find("\nmaxRadMovingMol = 2"), std::string::npos);
+  EXPECT_NE(out.find("\nExcluded ( outer band ): "), std::string::npos);
 }
 
 } // namespace
