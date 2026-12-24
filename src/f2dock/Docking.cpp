@@ -1048,9 +1048,9 @@ bool build_fks(char *type, int numCenters, double *xk, double *yk, double *zk,
     return false;
 
   if (staticMol)
-    printf("building fks for static molecule...\n");
+    sayf(pr->ctx.sink, "building fks for static molecule...\n");
   else
-    printf("building fks for moving molecule...\n");
+    sayf(pr->ctx.sink, "building fks for moving molecule...\n");
 
   fflush(stdout);
 
@@ -1206,11 +1206,11 @@ bool build_fks(char *type, int numCenters, double *xk, double *yk, double *zk,
       for (int i = 0; i < num_E; i++) {
         int ii = idxE[i];
         fkE[ii] /= min_fkE;
-        printf("| %lf ", fkE[ii]);
+        sayf(pr->ctx.sink, "| %lf ", fkE[ii]);
         fflush(stdout);
       }
 
-      printf("|\n");
+      sayf(pr->ctx.sink, "|\n");
       fflush(stdout);
     }
   }
@@ -1338,7 +1338,7 @@ bool build_fks(char *type, int numCenters, double *xk, double *yk, double *zk,
       else if (type[i] == 'I')
         idxI[num_I++] = i;
 
-    printf("\nnum_E = %d, num_I = %d\n\n", num_E, num_I);
+    sayf(pr->ctx.sink, "\nnum_E = %d, num_I = %d\n\n", num_E, num_I);
     fflush(stdout);
 
     double bw2 = bandwidth * bandwidth;
@@ -1368,8 +1368,9 @@ bool build_fks(char *type, int numCenters, double *xk, double *yk, double *zk,
       if (j2 == num_E)
         bw2 *= 2;
       else {
-        printf("bandwidth = %lf, imag_magnitude = %lf, #atoms = %d\n",
-               sqrt(bw2), imag_magnitude, num_E - j2);
+        sayf(pr->ctx.sink,
+             "bandwidth = %lf, imag_magnitude = %lf, #atoms = %d\n", sqrt(bw2),
+             imag_magnitude, num_E - j2);
         fflush(stdout);
         bw2 = bandwidth * bandwidth;
         imag_magnitude *= gradFactor;
@@ -1405,9 +1406,9 @@ bool build_fks(char *type, int numCenters, double *xk, double *yk, double *zk,
     return false;
 
   if (staticMol)
-    printf("building fks for static molecule...\n");
+    sayf(pr->ctx.sink, "building fks for static molecule...\n");
   else
-    printf("building fks for moving molecule...\n");
+    sayf(pr->ctx.sink, "building fks for moving molecule...\n");
 
   fflush(stdout);
 
@@ -1553,11 +1554,11 @@ bool build_fks(char *type, int numCenters, double *xk, double *yk, double *zk,
     for (int i = 0; i < num_E; i++) {
       int ii = idxE[i];
       fkE2[ii] /= min_fkE2;
-      printf("| %lf ", fkE2[ii]);
+      sayf(pr->ctx.sink, "| %lf ", fkE2[ii]);
       fflush(stdout);
     }
 
-    printf("|\n");
+    sayf(pr->ctx.sink, "|\n");
     fflush(stdout);
 
     FFTW_free(idxE);
@@ -1764,8 +1765,8 @@ bool build_fks(char *type, int numCenters, double *xk, double *yk, double *zk,
     if (num_I == num_I_prev)
       bw2 *= 2;
     else {
-      printf("bandwidth = %lf, imag_magnitude = %lf, #atoms = %d\n", sqrt(bw2),
-             imag_magnitude, num_I_prev - num_I);
+      sayf(pr->ctx.sink, "bandwidth = %lf, imag_magnitude = %lf, #atoms = %d\n",
+           sqrt(bw2), imag_magnitude, num_I_prev - num_I);
       fflush(stdout);
       bw2 = bandwidth * bandwidth;
       imag_magnitude *= gradFactor;
@@ -2844,8 +2845,9 @@ void printIntermediateStats(FILE *fp, int rmsdToReport, int rmsdGood,
           }
           transformation.set(i, 3, static_cast<float>(tpose[i]));
         }
-        printf("ICP refine rank=%d rmsd_before=%.4f rmsd_after=%.4f\n", n + 1,
-               refined.rmsd_before, refined.rmsd_after);
+        sayf(pr->pri->ctx.sink,
+             "ICP refine rank=%d rmsd_before=%.4f rmsd_after=%.4f\n", n + 1,
+             refined.rmsd_before, refined.rmsd_after);
       }
     }
 
@@ -3957,7 +3959,8 @@ bool applyRotations(
     if (r < 0)
       break;
 
-    printf("# \n# THREAD = %d, ROTATION = %d\n# \n", threadID, r + 1);
+    sayf(pr->pri->ctx.sink, "# \n# THREAD = %d, ROTATION = %d\n# \n", threadID,
+         r + 1);
     fflush(stdout);
 
     if (rotateVolume) {
@@ -4663,7 +4666,8 @@ void applyFilters(FILTER_PARAMS *pr) {
 
   while ((retVal = getFromGlobalIn(pr->pri, pr->TopValuesIn, sol, false, 0)) >
          0) {
-    printf("# \n# THREAD = %d, SOL = %d\n# \n", pr->threadID, retVal);
+    sayf(pr->pri->ctx.sink, "# \n# THREAD = %d, SOL = %d\n# \n", pr->threadID,
+         retVal);
     fflush(stdout);
 
     Matrix transM;
@@ -5482,7 +5486,7 @@ int inSphere(int x[3], void *data) {
 
 void createValidOutputMap(FFTW_complex *staticMol, int n, int minRadMovingMol,
                           int maxRadMovingMol, bool narrowBand,
-                          int *validOutputMap) {
+                          int *validOutputMap, f2dock::message_sink *sink) {
   int n3 = n * n * n;
 
   for (int c = 0; c < n3; c++)
@@ -5563,8 +5567,8 @@ void createValidOutputMap(FFTW_complex *staticMol, int n, int minRadMovingMol,
         t++;
       }
 
-    printf("\nmaxRadMovingMol = %d", maxRadMovingMol);
-    printf("\nExcluded ( outer band ): %lf %%\n", (t * 100.0) / n3);
+    sayf(sink, "\nmaxRadMovingMol = %d", maxRadMovingMol);
+    sayf(sink, "\nExcluded ( outer band ): %lf %%\n", (t * 100.0) / n3);
 
     //      for ( int c = 0; c < n3; c++ )
     //          mMol[ c ][ 0 ] = mMol[ c ][ 1 ] = 0.0;
@@ -7486,7 +7490,7 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
                               &minRadB, &maxRadB);
 
     createValidOutputMap(sparseProfile[0], numFreq, (int)minRadB, (int)maxRadB,
-                         narrowBand, validOutputMap);
+                         narrowBand, validOutputMap, pr->ctx.sink);
 
     if (useSparseFFT) {
       isd.r2 = (ceil(maxRadB) + 2) * (ceil(maxRadB) + 2);
@@ -7844,7 +7848,8 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
                               typeB, numFreq, scale, &minRadB, &maxRadB);
 
     createValidOutputMap(gridA /*sparseProfile[ 0 ]*/, numFreq, (int)minRadB,
-                         (int)maxRadB, narrowBand, validOutputMap);
+                         (int)maxRadB, narrowBand, validOutputMap,
+                         pr->ctx.sink);
 
     if (rotateVolume || useSparseFFT) {
       if (useSparseFFT) {
