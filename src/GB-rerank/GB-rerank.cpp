@@ -714,21 +714,27 @@ bool rerankF2DockOutput(PARAMS_IN *params, MOLECULE_INFO *staticMol,
     }
 
     else if (skipInitial(s, (char *)"#Hits in Range:", t)) {
-      f_printf(ofp, s);
+      // GB-Rerank is its own command-line program, and its PARAMS_IN is the one
+      // in GB-rerank.h, not the engine's -- four structs share that name and
+      // only the engine's carries a DOCK_CONTEXT. There is no job here and so
+      // no sink: a null one writes to stdout, which is what this program wants.
+      f_printf(nullptr, ofp, s);
       for (int i = 0; i < nRange; i++)
-        f_printf(ofp, std::format("# [{}, {}] --> {}\n", 1, range[i],
-                                  hitsInRange[i]));
+        f_printf(
+            nullptr, ofp,
+            std::format("# [{}, {}] --> {}\n", 1, range[i], hitsInRange[i]));
 
       while (fgets(s, 1999, ifp) != NULL) {
         if (!skipInitial(s, (char *)"# [", t))
           break;
       }
 
-      f_printf(ofp, s);
+      f_printf(nullptr, ofp, s);
     } else if (skipInitial(s, (char *)"# good peaks under ", t)) {
-      f_printf(ofp, std::format("# good peaks under {:.0f} A: count = {} "
-                                "highest rank = {} min RMSD = {:f}\n",
-                                rmsdGood, numGoodPeaks, rankMin, minRMSD));
+      f_printf(nullptr, ofp,
+               std::format("# good peaks under {:.0f} A: count = {} "
+                           "highest rank = {} min RMSD = {:f}\n",
+                           rmsdGood, numGoodPeaks, rankMin, minRMSD));
     } else if (skipInitial(s, (char *)"# best peak: rmsd = ", t)) {
       double d;
       int i = 0;
@@ -738,12 +744,13 @@ bool rerankF2DockOutput(PARAMS_IN *params, MOLECULE_INFO *staticMol,
       i = getString(t, i, s);  // "="
       i = getDouble(t, i, &d); // rank value
 
-      f_printf(ofp, std::format(
-                        "# best peak: rmsd = {:f} rank = {} delgpol = {:f} {}",
-                        minRMSD, rankMinRMSD,
-                        (indexMinRMSD < 0) ? ((double)0.0)
-                                           : solInfo[indexMinRMSD].DelGpol,
-                        t + i));
+      f_printf(
+          nullptr, ofp,
+          std::format("# best peak: rmsd = {:f} rank = {} delgpol = {:f} {}",
+                      minRMSD, rankMinRMSD,
+                      (indexMinRMSD < 0) ? ((double)0.0)
+                                         : solInfo[indexMinRMSD].DelGpol,
+                      t + i));
     } else if (skipInitial(s, (char *)"# total time = ", t)) {
       double d;
       int i = 0;

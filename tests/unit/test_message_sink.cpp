@@ -33,6 +33,7 @@
 
 #include "f2dock/Docking.h"
 #include "f2dock/Messages.h"
+#include "utils/utils.h"
 
 #include <cstdio>
 #include <mutex>
@@ -343,6 +344,54 @@ TEST(MessageSink, MessagesFromTwoThreadsArriveWhole) {
     EXPECT_TRUE(whole) << "a message was torn: " << text;
     EXPECT_EQ(text.back(), '\n');
   }
+}
+
+// --- f_printf: the results file's console echo ------------------------------
+
+// f_printf writes a line to the results file and reports it, which is how a
+// host sees that file being written. It used to echo to std::cout, so the echo
+// could not be captured -- the hole #47 left in the engine's own output, in a
+// function one library down.
+TEST(MessageSink, TheResultsEchoReachesTheHostAndTheFile) {
+  recording_sink sink;
+  const std::string path =
+      std::string(testing::TempDir()) + "f2dock_f_printf_test.txt";
+
+  std::FILE *fp = std::fopen(path.c_str(), "w");
+  ASSERT_NE(fp, nullptr) << "could not open " << path;
+  f_printf(&sink, fp, "# peaks = 7\n");
+  f_printf(&sink, fp, "# score = 1.5\n");
+  std::fclose(fp);
+
+  ASSERT_EQ(sink.entries.size(), 2u);
+  EXPECT_EQ(sink.entries[0].text, "# peaks = 7\n");
+  EXPECT_EQ(sink.entries[1].text, "# score = 1.5\n");
+  EXPECT_EQ(sink.entries[0].level, f2dock::severity::info);
+
+  // The file still gets every byte: routing the echo must not take the file's
+  // copy with it.
+  std::FILE *back = std::fopen(path.c_str(), "r");
+  ASSERT_NE(back, nullptr);
+  char buffer[128] = {0};
+  const std::size_t read = std::fread(buffer, 1, sizeof buffer - 1, back);
+  std::fclose(back);
+  std::remove(path.c_str());
+  EXPECT_EQ(std::string(buffer, read), "# peaks = 7\n# score = 1.5\n");
+}
+
+TEST(MessageSink, TheResultsEchoWithoutASinkStillGoesToTheConsole) {
+  const std::string path =
+      std::string(testing::TempDir()) + "f2dock_f_printf_null.txt";
+  std::FILE *fp = std::fopen(path.c_str(), "w");
+  ASSERT_NE(fp, nullptr) << "could not open " << path;
+
+  testing::internal::CaptureStdout();
+  f_printf(nullptr, fp, "# peaks = 7\n");
+  const std::string out = testing::internal::GetCapturedStdout();
+
+  std::fclose(fp);
+  std::remove(path.c_str());
+  EXPECT_EQ(out, "# peaks = 7\n");
 }
 
 } // namespace

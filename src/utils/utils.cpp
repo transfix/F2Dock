@@ -26,13 +26,14 @@
 
 #include "utils.h"
 
+#include "f2dock/Messages.h"
+
 void printError(const std::string &msg) {
   std::cerr << "\nError: " << msg << "\n\n";
 }
 
-void f_printf(FILE *fp, const std::string &msg) {
-  std::cout << msg;
-  std::cout.flush();
+void f_printf(f2dock::message_sink *sink, FILE *fp, const std::string &msg) {
+  f2dock::say(sink, f2dock::severity::info, msg);
   fputs(msg.c_str(), fp);
   fflush(fp);
 }

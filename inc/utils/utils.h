@@ -72,12 +72,26 @@
 #define M_PI 3.1415926535897932384626433832795
 #endif
 
+namespace f2dock {
+class message_sink;
+} // namespace f2dock
+
 #ifndef INV_SQRT_TWO
 #define INV_SQRT_TWO 0.70710678118654752440084436210485
 #endif
 
 void printError(const std::string &msg);
-void f_printf(FILE *fp, const std::string &msg);
+
+// f_printf writes `msg` to `fp` and reports it to `sink`, which is how a host
+// embedding the engine sees the results file as it is written. It used to echo
+// to std::cout, so the echo could not be captured, suppressed or redirected --
+// the same problem #47 solved for the engine's own messages.
+//
+// A null sink writes to stdout exactly as before, so the command line's output
+// is unchanged. The sink is declared, not included: utils.h is pulled in by
+// libraries that do not all have inc/ on their include path, and a forward
+// declaration needs none.
+void f_printf(f2dock::message_sink *sink, FILE *fp, const std::string &msg);
 double getTime(void);
 int skipWhiteSpaces(char *buf, int i);
 int skipInitial(char *s1, char *s2, char *p);
