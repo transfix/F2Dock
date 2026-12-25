@@ -34,7 +34,11 @@
 #include "f2dock/Docking.h"
 #include "f2dock/Messages.h"
 
+#include <cstdio>
+#include <mutex>
+#include <ostream>
 #include <string>
+#include <thread>
 #include <vector>
 
 // createValidOutputMap is internal to Docking.cpp -- it is in no header, so the
@@ -226,6 +230,119 @@ TEST(MessageSink, CreateValidOutputMapWithoutASinkStillWritesToTheConsole) {
 
   EXPECT_NE(out.find("\nmaxRadMovingMol = 2"), std::string::npos);
   EXPECT_NE(out.find("\nExcluded ( outer band ): "), std::string::npos);
+}
+
+// --- message_stream: the engine's std::cout chains ---------------------------
+
+TEST(MessageSink, AStreamedMessageReachesTheHost) {
+  recording_sink sink;
+
+  f2dock::saying(&sink) << "x = " << 3 << " y = " << 4 << "\n";
+
+  ASSERT_EQ(sink.entries.size(), 1u);
+  EXPECT_EQ(sink.entries[0].text, "x = 3 y = 4\n");
+  EXPECT_EQ(sink.entries[0].level, f2dock::severity::info);
+}
+
+// The reason this adapter exists rather than a sayf with hand-written
+// specifiers: operator<< and printf format a double differently, and the
+// specifier that looks right is the wrong one. If someone replaces a chain
+// with sayf("%lf", ...), this fails.
+TEST(MessageSink, ADoubleKeepsOperatorInsertionFormatting) {
+  recording_sink sink;
+
+  f2dock::saying(&sink) << 1.5 << " " << 0.000001234 << " " << 100.0;
+
+  ASSERT_EQ(sink.entries.size(), 1u);
+  EXPECT_EQ(sink.entries[0].text, "1.5 1.234e-06 100");
+
+  // What the obvious conversion would have produced instead.
+  char printed[64];
+  std::snprintf(printed, sizeof printed, "%lf", 1.5);
+  EXPECT_STRNE(printed, "1.5");
+}
+
+TEST(MessageSink, EndlIsKeptAsItWasWritten) {
+  recording_sink sink;
+
+  f2dock::saying(&sink) << "A " << std::endl;
+
+  ASSERT_EQ(sink.entries.size(), 1u);
+  EXPECT_EQ(sink.entries[0].text, "A \n");
+}
+
+TEST(MessageSink, AStreamCarriesTheSeverityItWasGiven) {
+  recording_sink sink;
+
+  f2dock::saying(&sink, f2dock::severity::warning) << "filter skipped\n";
+
+  ASSERT_EQ(sink.entries.size(), 1u);
+  EXPECT_EQ(sink.entries[0].level, f2dock::severity::warning);
+}
+
+// A guard around a write stays a guard around the write: nothing streamed
+// means nothing sent, so a host does not collect empty messages.
+TEST(MessageSink, AnEmptyStreamSendsNothing) {
+  recording_sink sink;
+
+  { f2dock::saying(&sink); }
+
+  EXPECT_TRUE(sink.entries.empty());
+}
+
+TEST(MessageSink, AStreamWithoutASinkWritesToTheConsole) {
+  testing::internal::CaptureStdout();
+  f2dock::saying(nullptr) << "to the console " << 42 << "\n";
+  const std::string out = testing::internal::GetCapturedStdout();
+
+  EXPECT_EQ(out, "to the console 42\n");
+}
+
+TEST(MessageSink, AStreamedWarningWithoutASinkGoesToStderr) {
+  testing::internal::CaptureStdout();
+  testing::internal::CaptureStderr();
+  f2dock::saying(nullptr, f2dock::severity::warning) << "skipped\n";
+  const std::string out = testing::internal::GetCapturedStdout();
+  const std::string err = testing::internal::GetCapturedStderr();
+
+  EXPECT_EQ(out, "");
+  EXPECT_EQ(err, "skipped\n");
+}
+
+// The engine streams from the worker threads a job spawns. Each message is
+// built in its own buffer, so two threads interleave whole messages rather
+// than characters -- which is what writing to std::cout did not guarantee.
+TEST(MessageSink, MessagesFromTwoThreadsArriveWhole) {
+  class locking_sink final : public f2dock::message_sink {
+  public:
+    void message(f2dock::severity, std::string_view text) override {
+      std::lock_guard<std::mutex> held(mutex);
+      texts.push_back(std::string(text));
+    }
+    std::mutex mutex;
+    std::vector<std::string> texts;
+  };
+
+  locking_sink sink;
+  const int perThread = 200;
+  std::thread a([&] {
+    for (int i = 0; i < perThread; i++)
+      f2dock::saying(&sink) << "aaaa" << i << "\n";
+  });
+  std::thread b([&] {
+    for (int i = 0; i < perThread; i++)
+      f2dock::saying(&sink) << "bbbb" << i << "\n";
+  });
+  a.join();
+  b.join();
+
+  ASSERT_EQ(sink.texts.size(), static_cast<std::size_t>(2 * perThread));
+  for (const std::string &text : sink.texts) {
+    const bool whole =
+        text.compare(0, 4, "aaaa") == 0 || text.compare(0, 4, "bbbb") == 0;
+    EXPECT_TRUE(whole) << "a message was torn: " << text;
+    EXPECT_EQ(text.back(), '\n');
+  }
 }
 
 } // namespace

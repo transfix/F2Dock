@@ -78,4 +78,16 @@ void sayf(message_sink *sink, const char *format, ...) {
   say(sink, severity::info, text);
 }
 
+message_stream::message_stream(message_sink *sink, severity level)
+    : sink_(sink), level_(level) {}
+
+message_stream::~message_stream() {
+  // `str()` copies; the alternative is `view()`, which would be a dangling
+  // view once this buffer is gone -- `say` may hand it to a sink that stores
+  // it. A message is a line of text, so the copy is not worth avoiding.
+  const std::string text = buffer_.str();
+  if (!text.empty())
+    say(sink_, level_, text);
+}
+
 } // namespace f2dock

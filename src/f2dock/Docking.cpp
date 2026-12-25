@@ -1215,7 +1215,7 @@ bool build_fks(char *type, int numCenters, double *xk, double *yk, double *zk,
     }
   }
 
-  std::cout << "A " << std::endl;
+  say(pr->ctx.sink, f2dock::severity::info, "A \n");
 
   double imag_mag = (gradFactor == 1.0) ? imag_magnitude : 0.0;
 
@@ -1314,11 +1314,11 @@ bool build_fks(char *type, int numCenters, double *xk, double *yk, double *zk,
       return false;
     }
   }
-  std::cout << "A1 " << std::endl;
+  say(pr->ctx.sink, f2dock::severity::info, "A1 \n");
 
   FFTW_free(fkE);
 
-  std::cout << "B " << std::endl;
+  say(pr->ctx.sink, f2dock::severity::info, "B \n");
 
   if (gradFactor != 1.0) {
     //            num_E = num_I = 0;
@@ -4783,7 +4783,8 @@ void applyFilters(FILTER_PARAMS *pr) {
     if (filtered)
       sol.m_Value *= pr->pri->filterScaleDownFactor;
     if (fFiltered) {
-      std::cout << "Filtering solution that enters the forbidden volume.\n";
+      say(pr->pri->ctx.sink, f2dock::severity::info,
+          "Filtering solution that enters the forbidden volume.\n");
       sol.m_Value = 0;
     }
 
@@ -5381,11 +5382,12 @@ int saveGrid(PARAMS_IN *pr) {
   double n = (int)(alpha * numFreq);
 
   smoothingFunction = new Gaussian(alpha, interpFuncExtent, (int)(n), gridSize);
-  std::cout << "typeA " << typeA << " typeB " << typeB << " numCentersA "
-            << numCentersA << " " << "numCentersB " << numCentersB
-            << " A origin " << *xkAOrig << " " << *ykAOrig << " " << *zkAOrig
-            << " B origin " << *xkBOrig << " " << *ykBOrig << " " << *zkBOrig
-            << std::endl;
+  saying(pr->ctx.sink) << "typeA " << typeA << " typeB " << typeB
+                       << " numCentersA " << numCentersA << " "
+                       << "numCentersB " << numCentersB << " A origin "
+                       << *xkAOrig << " " << *ykAOrig << " " << *zkAOrig
+                       << " B origin " << *xkBOrig << " " << *ykBOrig << " "
+                       << *zkBOrig << std::endl;
 
   if (!build_fks(typeA, numCentersA, xkAOrig, ykAOrig, zkAOrig, radiiA,
                  chargesA, hbondTypeA, NULL, &fkA, 1, &fkAElec, 1, &fkAHbond, 0,
@@ -5989,7 +5991,8 @@ bool initClashFilter(PARAMS_IN *pr, clashFilter **cFilter) {
 // a raw file enclosing the forbidden volume
 bool initForbiddenVolumeFilter(PARAMS_IN *pr, clashFilter **cFilter) {
 
-  std::cout << "Entering initForbiddenVolumeFilter().\n";
+  say(pr->ctx.sink, f2dock::severity::info,
+      "Entering initForbiddenVolumeFilter().\n");
   int numStaticAtoms = 0, numMovingAtoms = 0; // pr->numCentersB;
 
   // std::ifstream rawfile(pr->forbiddenVolFileName);
@@ -6001,8 +6004,8 @@ bool initForbiddenVolumeFilter(PARAMS_IN *pr, clashFilter **cFilter) {
 
   if (pr->forbiddenVolumeFileType == 0) { // rawfile
 
-    std::cout << "Forbidden volume bounded by surface "
-              << pr->forbiddenVolFileName << std::endl;
+    saying(pr->ctx.sink) << "Forbidden volume bounded by surface "
+                         << pr->forbiddenVolFileName << std::endl;
 
     FILE *rawfp = fopen(pr->forbiddenVolFileName, "r");
 
@@ -6011,13 +6014,15 @@ bool initForbiddenVolumeFilter(PARAMS_IN *pr, clashFilter **cFilter) {
       int dum;
 
       if (!(fscanf(rawfp, "%d %d", &numStaticAtoms, &dum) == 2))
-        std::cerr << "Cannot read first line\n";
+        say(pr->ctx.sink, f2dock::severity::warning,
+            "Cannot read first line\n");
     }
 
     else {
 
-      std::cerr << "Cannot read forbidden volume raw file. Forbidden volume "
-                   "filter will not be applied.\n";
+      say(pr->ctx.sink, f2dock::severity::warning,
+          "Cannot read forbidden volume raw file. Forbidden volume "
+          "filter will not be applied.\n");
       pr->applyForbiddenVolumeFilter = false;
       return false;
     }
@@ -6026,8 +6031,9 @@ bool initForbiddenVolumeFilter(PARAMS_IN *pr, clashFilter **cFilter) {
 
     if ((staticAtoms == NULL)) {
 
-      std::cerr << "Cannot allocate memory. Forbidden volume filter will not "
-                   "be applied.\n";
+      say(pr->ctx.sink, f2dock::severity::warning,
+          "Cannot allocate memory. Forbidden volume filter will not "
+          "be applied.\n");
       pr->applyForbiddenVolumeFilter = false;
       return false;
     }
@@ -6035,7 +6041,8 @@ bool initForbiddenVolumeFilter(PARAMS_IN *pr, clashFilter **cFilter) {
     for (int i = 0, j = 0; i < numStaticAtoms; i++) {
       if ((fscanf(rawfp, "%lf %lf %lf", &x, &y, &z) == 3)) {
 
-        std::cout << "x = " << x << " y = " << y << " z = " << z << std::endl;
+        saying(pr->ctx.sink)
+            << "x = " << x << " y = " << y << " z = " << z << std::endl;
         staticAtoms[j++] = x;
         staticAtoms[j++] = y;
         staticAtoms[j++] = z;
@@ -6052,12 +6059,13 @@ bool initForbiddenVolumeFilter(PARAMS_IN *pr, clashFilter **cFilter) {
 
   else if (pr->forbiddenVolumeFileType == 2) { // molecule
     FILE *fp;
-    std::cout << "Forbidden volume bounded by molecule  "
-              << pr->forbiddenVolFileName << std::endl;
+    saying(pr->ctx.sink) << "Forbidden volume bounded by molecule  "
+                         << pr->forbiddenVolFileName << std::endl;
     if ((fp = fopen(pr->forbiddenVolFileName, "r")) == NULL) {
 
-      std::cerr << "Cannot read forbidden volume pqr file. Forbidden volume "
-                   "filter will not be applied.\n";
+      say(pr->ctx.sink, f2dock::severity::warning,
+          "Cannot read forbidden volume pqr file. Forbidden volume "
+          "filter will not be applied.\n");
       pr->applyForbiddenVolumeFilter = false;
       return false;
     }
@@ -6082,8 +6090,9 @@ bool initForbiddenVolumeFilter(PARAMS_IN *pr, clashFilter **cFilter) {
 
     if ((staticAtoms == NULL)) {
 
-      std::cerr << "Cannot allocate memory. Forbidden volume filter will not "
-                   "be applied.\n";
+      say(pr->ctx.sink, f2dock::severity::warning,
+          "Cannot allocate memory. Forbidden volume filter will not "
+          "be applied.\n");
       pr->applyForbiddenVolumeFilter = false;
       return false;
     }
@@ -6125,12 +6134,13 @@ bool initForbiddenVolumeFilter(PARAMS_IN *pr, clashFilter **cFilter) {
   else if (pr->forbiddenVolumeFileType == 1) { // bounding box
 
     FILE *fp;
-    std::cout << "Forbidden volume bounded by bbox  "
-              << pr->forbiddenVolFileName << std::endl;
+    saying(pr->ctx.sink) << "Forbidden volume bounded by bbox  "
+                         << pr->forbiddenVolFileName << std::endl;
     if ((fp = fopen(pr->forbiddenVolFileName, "r")) == NULL) {
 
-      std::cerr << "Cannot read forbidden volume bbox file. Forbidden volume "
-                   "filter will not be applied.\n";
+      say(pr->ctx.sink, f2dock::severity::warning,
+          "Cannot read forbidden volume bbox file. Forbidden volume "
+          "filter will not be applied.\n");
       pr->applyForbiddenVolumeFilter = false;
       return false;
     }
@@ -6140,8 +6150,9 @@ bool initForbiddenVolumeFilter(PARAMS_IN *pr, clashFilter **cFilter) {
                &pr->forbiddenBBoxXMax, &pr->forbiddenBBoxYMax,
                &pr->forbiddenBBoxZMax) != 6) {
 
-      std::cerr << "Wrong bbox file format. Forbidden volume filter will not "
-                   "be applied.\n";
+      say(pr->ctx.sink, f2dock::severity::warning,
+          "Wrong bbox file format. Forbidden volume filter will not "
+          "be applied.\n");
       pr->applyForbiddenVolumeFilter = false;
       return false;
     }
@@ -6221,7 +6232,8 @@ bool initForbiddenVolumeFilter(PARAMS_IN *pr, clashFilter **cFilter) {
   FFTW_free(staticAtoms);
   FFTW_free(movingAtoms);
 
-  std::cout << "Leaving initForbiddenVolumeFilter().\n";
+  say(pr->ctx.sink, f2dock::severity::info,
+      "Leaving initForbiddenVolumeFilter().\n");
 
   return true;
 }
@@ -7009,7 +7021,8 @@ int dockingMain(PARAMS_IN *pr, bool scoreUntransformed) {
 
   if (pr->applyForbiddenVolumeFilter) {
     initForbiddenVolumeFilter(pr, &fFilter);
-    std::cout << "Forbidden volume filter enabled.\n";
+    say(pr->ctx.sink, f2dock::severity::info,
+        "Forbidden volume filter enabled.\n");
     pr->fFilter = fFilter;
   }
 

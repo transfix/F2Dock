@@ -21,6 +21,8 @@
 
 #pragma once
 
+#include <ostream>
+#include <sstream>
 #include <string>
 #include <string_view>
 
@@ -85,5 +87,64 @@ void sayf(message_sink *sink, const char *format, ...)
     __attribute__((format(printf, 2, 3)))
 #endif
     ;
+
+// A message written with `operator<<`, for the engine's `std::cout` chains.
+//
+// `sayf` reproduces a `printf` call exactly because the call site carries the
+// format string. A `std::cout` chain carries none: the formatting lives in
+// `operator<<`, so rewriting one as `sayf` means choosing a specifier per
+// value. That is how a `%d` ends up in front of a `long`; and for a `double`
+// it is worse than it looks, because `std::cout << 1.5` writes `1.5` while
+// `printf("%lf", 1.5)` writes `1.500000` -- `operator<<` defaults to six
+// *significant* digits where `%lf` means six *decimal places*, so the obvious
+// specifier is the wrong one. This keeps the chain instead, so the bytes stay
+// what they were by construction rather than by a specifier someone chose.
+//
+// The message reaches the sink when the object dies, at the end of the full
+// expression:
+//
+//     saying(sink) << "x = " << x << "\n";
+//
+// A chain that writes nothing sends nothing, so a guard around the write can
+// stay a guard around the write.
+//
+// Threading: each message is built in its own buffer and handed to the sink in
+// one call, so two threads writing at once interleave whole messages, not
+// characters -- which is what `std::cout` did not guarantee.
+class message_stream {
+public:
+  message_stream(message_sink *sink, severity level);
+  ~message_stream();
+
+  // Copying would send the message twice. `saying()` returns one by value
+  // anyway: C++17 elides that, so no move constructor is needed either.
+  message_stream(const message_stream &) = delete;
+  message_stream &operator=(const message_stream &) = delete;
+
+  template <class T> message_stream &operator<<(const T &value) {
+    buffer_ << value;
+    return *this;
+  }
+
+  // `std::endl` and the other `std::ostream` manipulators, so a converted
+  // chain keeps whatever it ended with.
+  message_stream &operator<<(std::ostream &(*manipulator)(std::ostream &)) {
+    manipulator(buffer_);
+    return *this;
+  }
+
+private:
+  message_sink *sink_;
+  severity level_;
+  std::ostringstream buffer_;
+};
+
+// Start a message. `severity::info` is what the engine's `std::cout` writes
+// are; its `std::cerr` ones are mostly `warning`, the job going on without
+// whatever failed.
+inline message_stream saying(message_sink *sink,
+                             severity level = severity::info) {
+  return message_stream(sink, level);
+}
 
 } // namespace f2dock
