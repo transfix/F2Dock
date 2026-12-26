@@ -2752,13 +2752,15 @@ void printIntermediateStats(FILE *fp, int rmsdToReport, int rmsdGood,
   for (int i = 0; i < 6; i++)
     hitsInRange[i] = 0;
 
-  f_printf(fp,
+  f_printf(pr->pri->ctx.sink, fp,
            std::format("\n# grid spacing = {:f} angstrom\n# ",
                        1.0 / ((double)scale_B * curTopValues->getGridSize())));
-  f_printf(fp, std::format("\n# number of peaks = {}\n# ", n));
-  f_printf(fp, std::format("\n# score scale down factor = {:f}\n# ",
-                           functionScaleFactor));
-  f_printf(fp,
+  f_printf(pr->pri->ctx.sink, fp,
+           std::format("\n# number of peaks = {}\n# ", n));
+  f_printf(pr->pri->ctx.sink, fp,
+           std::format("\n# score scale down factor = {:f}\n# ",
+                       functionScaleFactor));
+  f_printf(pr->pri->ctx.sink, fp,
            std::format(
                "\n# number of rotation matrices processed = {} ( {:.2f}% )\n# ",
                pr->pri->ctx.processedRotations,
@@ -2969,24 +2971,27 @@ void printIntermediateStats(FILE *fp, int rmsdToReport, int rmsdGood,
   //      if ( highestPos[ i ] < highestRank ) highestRank = highestPos[ i ];
   //     }
 
-  f_printf(fp, "\n#\n#");
+  f_printf(pr->pri->ctx.sink, fp, "\n#\n#");
   for (int i = 0; i < rmsdToReport; i++)
-    f_printf(fp, std::format(" {} --> {} {}\n# ", i, counter[i],
-                             (highestPos[i] == maxRank) ? -1 : highestPos[i]));
+    f_printf(pr->pri->ctx.sink, fp,
+             std::format(" {} --> {} {}\n# ", i, counter[i],
+                         (highestPos[i] == maxRank) ? -1 : highestPos[i]));
 
-  f_printf(fp, "\n#\n#Hits in Range:\n#");
+  f_printf(pr->pri->ctx.sink, fp, "\n#\n#Hits in Range:\n#");
   for (int i = 0, j = 1; i < 6; i++) {
-    f_printf(fp, std::format(" [{}, {}] --> {}\n#", 1, j, hitsInRange[i]));
+    f_printf(pr->pri->ctx.sink, fp,
+             std::format(" [{}, {}] --> {}\n#", 1, j, hitsInRange[i]));
     j *= 10;
   }
 
-  f_printf(fp,
+  f_printf(pr->pri->ctx.sink, fp,
            std::format("\n# good peaks under {} A: count = {} highest rank = "
                        "{} min RMSD = {:f}\n# ",
                        rmsdGood, numberOfGoodPeaks, highestRank + 1, mrmsd));
 
-  f_printf(fp, std::format("\n# best peak: rmsd = {:f} rank = {} score = {:f} ",
-                           mrmsd, rank, (double)mv / functionScaleFactor));
+  f_printf(pr->pri->ctx.sink, fp,
+           std::format("\n# best peak: rmsd = {:f} rank = {} score = {:f} ",
+                       mrmsd, rank, (double)mv / functionScaleFactor));
 
   if (breakDownScores)
     fprintf(
@@ -3106,11 +3111,12 @@ void printUntransformedScore(FILE *fp, PARAMS *pr) {
   int nclashes, mnclashes, r, f, c;
   Matrix transformation;
 
-  f_printf(fp,
+  f_printf(pr->pri->ctx.sink, fp,
            std::format("\n# grid spacing = {:f} angstrom\n# ",
                        1.0 / ((double)scale_B * curTopValues->getGridSize())));
-  f_printf(fp, std::format("\n# score scale down factor = {:f}\n# ",
-                           functionScaleFactor));
+  f_printf(pr->pri->ctx.sink, fp,
+           std::format("\n# score scale down factor = {:f}\n# ",
+                       functionScaleFactor));
 
   fprintf(fp, (char *)"\n# START UNTRANSFORMED SCORE");
 
