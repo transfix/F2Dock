@@ -76,8 +76,9 @@ add_f2dock_integration_case(
 
 # The same two complexes on four threads, against the same baselines. Every
 # golden ran on one thread while four is both the built-in default
-# (`pr.numThreads = 4`) and what all five shipped example parameter files ask
-# for, so the path users actually take was the one path never checked.
+# (`numThreads` in `f2dock::set_default_params`, src/f2dock/Params.cpp) and
+# what all five shipped example parameter files ask for, so the path users
+# actually take was the one path never checked.
 #
 # They share the single-threaded baselines deliberately: the claim under test
 # is that thread count does not change results beyond the tolerances, not that

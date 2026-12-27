@@ -200,6 +200,15 @@ f2dock_add_test(test_message_sink
   LIBS f2dock-engine
 )
 
+# -- A host gets the command line's own parameter defaults (F1) --
+# PARAMS_IN has no default member initialisers, so the ~300 lines that filled
+# it in main() were the only way to get a usable one. They are two functions
+# now, and these pin their values and which fields each preset owns.
+f2dock_add_test(test_params_defaults
+  SOURCES test_params_defaults.cpp
+  LIBS f2dock-engine
+)
+
 # -- A host can take each filter's messages (F1) --
 # Each filter carries a message_sink handed to it by the job that built it,
 # so a host collects a filter's errors instead of reading the console.
