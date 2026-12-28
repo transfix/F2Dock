@@ -587,6 +587,20 @@ typedef struct {
 
 } PARAMS_IN;
 
+namespace f2dock {
+
+// PARAMS_IN has no default member initialisers, so a declared one holds
+// whatever the stack held -- getComplexType already nulls two pointers for
+// exactly that reason. These give it the command line's own starting point,
+// so a host embedding libf2dock does not have to copy 300 lines of main().
+//
+// Call them in this order, then let the parameter file and your own settings
+// overwrite what they set: that is the layering F2Dock's main() uses.
+void set_default_params(PARAMS_IN *pr);
+void apply_complex_type_presets(PARAMS_IN *pr);
+
+} // namespace f2dock
+
 class TopValues;
 
 // this structure is used to pass arguments to threads
