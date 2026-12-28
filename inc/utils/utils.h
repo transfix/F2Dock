@@ -61,12 +61,25 @@
 #endif
 #define zeroIfLess(a, b) (((a) < (b)) ? 0 : 1)
 
-#define transform(ox, oy, oz, M, nx, ny, nz)                                   \
-  {                                                                            \
-    nx = (ox) * M[0] + (oy) * M[1] + (oz) * M[2] + M[3];                       \
-    ny = (ox) * M[4] + (oy) * M[5] + (oz) * M[6] + M[7];                       \
-    nz = (ox) * M[8] + (oy) * M[9] + (oz) * M[10] + M[11];                     \
-  }
+// Applies the 3x4 transform in `m` to (ox, oy, oz), writing (nx, ny, nz).
+//
+// This was a function-like macro called `transform`. Docking.h includes this
+// header, so every translation unit in the engine had `transform` defined as a
+// macro -- and any header parsed afterwards that declared a `transform` of its
+// own failed to compile. <algorithm> declares std::transform, so the first
+// standard header to be included after Docking.h broke the build:
+// cvc/core/param_table.h was the one that found it, with 26 errors inside
+// MSVC's <algorithm> and none in F2Dock's own sources.
+//
+// A function template keeps the macro's arithmetic exactly, including its
+// implicit conversion on assignment, and does not take the name away from
+// anybody else.
+template <class T, class M, class U>
+inline void transformPoint(T ox, T oy, T oz, const M *m, U &nx, U &ny, U &nz) {
+  nx = ox * m[0] + oy * m[1] + oz * m[2] + m[3];
+  ny = ox * m[4] + oy * m[5] + oz * m[6] + m[7];
+  nz = ox * m[8] + oy * m[9] + oz * m[10] + m[11];
+}
 
 #ifndef M_PI
 #define M_PI 3.1415926535897932384626433832795

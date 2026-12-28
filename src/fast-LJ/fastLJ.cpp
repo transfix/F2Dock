@@ -375,9 +375,9 @@ void fastLJ::setPrintStatus(bool printStat) {
 void fastLJ::transformMovingAtoms(int threadID, double *transMat) {
   for (int k = 0; k < numAtomType; k++)
     for (int i = 0, j = threadID * nMovingAtoms[k]; i < nMovingAtoms[k]; i++) {
-      transform(movingAtomsOrig[k][i].x, movingAtomsOrig[k][i].y,
-                movingAtomsOrig[k][i].z, transMat, movingAtoms[k][j + i].x,
-                movingAtoms[k][j + i].y, movingAtoms[k][j + i].z);
+      transformPoint(movingAtomsOrig[k][i].x, movingAtomsOrig[k][i].y,
+                     movingAtomsOrig[k][i].z, transMat, movingAtoms[k][j + i].x,
+                     movingAtoms[k][j + i].y, movingAtoms[k][j + i].z);
       movingAtoms[k][j + i].id = movingAtomsOrig[k][i].id;
     }
 }
@@ -1353,8 +1353,8 @@ void fastLJ::approximatePotential(int threadID, double *transMat, int nodeS,
   double sumRad2 = sumRad * sumRad;
   double cxM, cyM, czM;
 
-  transform(movingAtomsOctree[nodeM].cx, movingAtomsOctree[nodeM].cy,
-            movingAtomsOctree[nodeM].cz, transMat, cxM, cyM, czM);
+  transformPoint(movingAtomsOctree[nodeM].cx, movingAtomsOctree[nodeM].cy,
+                 movingAtomsOctree[nodeM].cz, transMat, cxM, cyM, czM);
 
   double dx = staticAtomsOctree[nodeS].cx - cxM,
          dy = staticAtomsOctree[nodeS].cy - cyM,

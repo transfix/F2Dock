@@ -22,6 +22,12 @@
 // comment there pointing at the typed enum.
 #include "f3dock/DockMode.h"
 
+// The parameter table names every key of a parameter file that is just a
+// number or a boolean going into one field. It is declared here so that a
+// build fails if a field is renamed out from under it, rather than only when
+// something generates flags or a panel from it.
+#include "f2dock/ParamTable.h"
+
 #include <cstddef>
 
 namespace f2dock {
@@ -395,3 +401,7 @@ void apply_complex_type_presets(PARAMS_IN *pr) {
 }
 
 } // namespace f2dock
+
+static_assert(cvc::has_param_table<PARAMS_IN>,
+              "PARAMS_IN needs its cvc::param_table specialisation: see "
+              "inc/f2dock/ParamTable.h");
