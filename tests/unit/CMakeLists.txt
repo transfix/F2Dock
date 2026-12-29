@@ -200,6 +200,12 @@ f2dock_add_test(test_message_sink
   LIBS f2dock-engine
 )
 
+# -- The parameter table agrees with the handlers it replaces (F1) --
+f2dock_add_test(test_param_table
+  SOURCES test_param_table.cpp
+  LIBS f2dock-engine
+)
+
 # -- A host gets the command line's own parameter defaults (F1) --
 # PARAMS_IN has no default member initialisers, so the ~300 lines that filled
 # it in main() were the only way to get a usable one. They are two functions
