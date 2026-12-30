@@ -1,0 +1,3 @@
+# A parameter value below the field minimum the table records. The branch that
+# used to check this by hand is gone; the complaint is now built from the table.
+numThreads 0

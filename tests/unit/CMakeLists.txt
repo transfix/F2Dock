@@ -200,6 +200,12 @@ f2dock_add_test(test_message_sink
   LIBS f2dock-engine
 )
 
+# -- The lookup that replaced those handlers (F1) --
+f2dock_add_test(test_param_lookup
+  SOURCES test_param_lookup.cpp
+  LIBS f2dock-engine
+)
+
 # -- The parameter table agrees with the handlers it replaces (F1) --
 f2dock_add_test(test_param_table
   SOURCES test_param_table.cpp

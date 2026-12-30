@@ -980,34 +980,7 @@ bool setParamFromFile(PARAMS_IN *p, char *paramFile) {
         continue;
       }
 
-      else if (strcasecmp(key, "minEffGridSize") == 0) {
-        ival = atoi(val);
-        if (ival <= 0) {
-          printf("Error: minEffGridSize must be a positive integer!\n");
-          return false;
-        }
-        p->minEffGridSize = ival;
-        continue;
-      }
-
-      else if (strcasecmp(key, "maxEffGridSize") == 0) {
-        ival = atoi(val);
-        if (ival <= 0) {
-          printf("Error: maxEffGridSize must be a positive integer!\n");
-          return false;
-        }
-        p->maxEffGridSize = ival;
-        continue;
-      } else if (strcasecmp(key, "numThreads") == 0) {
-        ival = atoi(val);
-        if (ival <= 0) {
-          printf("Error: %s must be a positive integer!\n", key);
-          return false;
-        }
-        p->numThreads = ival;
-        continue;
-
-      } else if (strcasecmp(key, "numFreq") == 0) {
+      else if (strcasecmp(key, "numFreq") == 0) {
         ival = atoi(val);
         if (ival <= 0) {
           printf("Error: numFreq must be a positive integer!\n");
@@ -1015,15 +988,6 @@ bool setParamFromFile(PARAMS_IN *p, char *paramFile) {
         }
         p->numFreq = ival;
         p->numFreqSpecified = true;
-        continue;
-
-      } else if (strcasecmp(key, "numSolutions") == 0) {
-        ival = atoi(val);
-        if (ival <= 0 && ival != -1) {
-          printf("Error: numSolutions must be a positive integer!\n");
-          return false;
-        }
-        p->numberOfPositions = ival;
         continue;
 
       } else if (strcasecmp(key, "gridSize") == 0) {
@@ -1041,274 +1005,6 @@ bool setParamFromFile(PARAMS_IN *p, char *paramFile) {
         p->blobbiness = dval;
         p->blobbinessSpecified = true;
         continue;
-      } else if (strcasecmp(key, "distCutoff") == 0) {
-        dval = atof(val);
-        if (dval <= 0) {
-          printf("Error: distCutoff must be a positive real value!\n");
-          return false;
-        }
-        p->distanceCutoff = dval;
-        continue;
-      } else if (strcasecmp(key, "alpha") == 0) {
-        dval = atof(val);
-        if (dval < 1.) {
-          printf("Error: alpha must be a real value at least as large as 1!\n");
-          return false;
-        }
-        p->alpha = dval;
-        continue;
-      } else if (strcasecmp(key, "skinSkinWeight") == 0) {
-        dval = atof(val);
-        p->skinSkinWeight = dval;
-        continue;
-      } else if (strcasecmp(key, "coreCoreWeight") == 0) {
-        dval = atof(val);
-        p->coreCoreWeight = dval;
-        continue;
-      } else if (strcasecmp(key, "skinCoreWeight") == 0) {
-        dval = atof(val);
-        p->skinCoreWeight = dval;
-        continue;
-      } else if (strcasecmp(key, "realSCWeight") == 0) {
-        dval = atof(val);
-        p->realSCWeight = dval;
-        continue;
-      } else if (strcasecmp(key, "imaginarySCWeight") == 0) {
-        dval = atof(val);
-        p->imaginarySCWeight = dval;
-
-      } else if (strcasecmp(key, "elecKernelVoidRad") == 0) {
-        dval = atof(val);
-        if (dval < 0) {
-          printf("Error: %s must be a nonnegative real value!\n", key);
-          return false;
-        }
-        p->elecKernelVoidRad = dval;
-        continue;
-      } else if (strcasecmp(key, "elecKernelDistLow") == 0) {
-        dval = atof(val);
-        if (dval < 0) {
-          printf("Error: %s must be a nonnegative real value!\n", key);
-          return false;
-        }
-        p->elecKernelDistLow = dval;
-        continue;
-      } else if (strcasecmp(key, "elecKernelDistHigh") == 0) {
-        dval = atof(val);
-        if (dval < 0) {
-          printf("Error: %s must be a nonnegative real value!\n", key);
-          return false;
-        }
-        p->elecKernelDistHigh = dval;
-        continue;
-      } else if (strcasecmp(key, "elecKernelValLow") == 0) {
-        dval = atof(val);
-        if (dval <= 0) {
-          printf("Error: %s must be a positive real value!\n", key);
-          return false;
-        }
-        p->elecKernelValLow = dval;
-        continue;
-      } else if (strcasecmp(key, "elecKernelValHigh") == 0) {
-        dval = atof(val);
-        if (dval <= 0) {
-          printf("Error: %s must be a positive real value!\n", key);
-          return false;
-        }
-        p->elecKernelValHigh = dval;
-        continue;
-      } else if (strcasecmp(key, "elecWeight") == 0) {
-        dval = atof(val);
-        /*if ( dval < 0 )
-          {
-            printf( "Error: elecWeight must be a non-negative real value!\n");
-            return false;
-          }*/
-        p->elecScale = dval;
-        continue;
-      } else if (strcasecmp(key, "elecRadiusInGrids") == 0) {
-        dval = atof(val);
-        if (dval <= 0) {
-          printf("Error: %s must be a positive real value!\n", key);
-          return false;
-        }
-        p->elecRadiusInGrids = dval;
-        continue;
-      } else if (strcasecmp(key, "hbondWeight") == 0) {
-        dval = atof(val);
-        p->hbondWeight = dval;
-        continue;
-      } else if (strcasecmp(key, "hbondDistanceCutoff") == 0) {
-        dval = atof(val);
-        if (dval <= 0) {
-          printf("Error: %s must be a positive real value!\n", key);
-          return false;
-        }
-        p->hbondDistanceCutoff = dval;
-        continue;
-      } else if (strcasecmp(key, "hydrophobicityWeight") == 0) {
-        dval = atof(val);
-        p->hydrophobicityWeight = dval;
-        continue;
-      } else if (strcasecmp(key, "hydrophobicityProductWeight") == 0) {
-        dval = atof(val);
-        p->hydrophobicityProductWeight = dval;
-        continue;
-      } else if (strcasecmp(key, "hydroRatioTolerance") == 0) {
-        dval = atof(val);
-        if (dval <= 0) {
-          printf("Error: %s must be a positive real value!\n", key);
-          return false;
-        }
-        p->hydroRatioTolerance = dval;
-        continue;
-      } else if (strcasecmp(key, "hydroMinRatio") == 0) {
-        dval = atof(val);
-        if (dval <= 0) {
-          printf("Error: %s must be a positive real value!\n", key);
-          return false;
-        }
-        p->hydroMinRatio = dval;
-        continue;
-      } else if (strcasecmp(key, "hydroRatioNumeratorLow") == 0) {
-        dval = atof(val);
-        if (dval <= 0) {
-          printf("Error: %s must be a positive real value!\n", key);
-          return false;
-        }
-        p->hydroRatioNumeratorLow = dval;
-        continue;
-      } else if (strcasecmp(key, "hydroRatioNumeratorHigh") == 0) {
-        dval = atof(val);
-        if (dval <= 0) {
-          printf("Error: %s must be a positive real value!\n", key);
-          return false;
-        }
-        p->hydroRatioNumeratorHigh = dval;
-        continue;
-      } else if (strcasecmp(key, "hydroRatioDenominatorLow") == 0) {
-        dval = atof(val);
-        if (dval <= 0) {
-          printf("Error: %s must be a positive real value!\n", key);
-          return false;
-        }
-        p->hydroRatioDenominatorLow = dval;
-        continue;
-      } else if (strcasecmp(key, "hydroRatioDenominatorHigh") == 0) {
-        dval = atof(val);
-        if (dval <= 0) {
-          printf("Error: %s must be a positive real value!\n", key);
-          return false;
-        }
-        p->hydroRatioDenominatorHigh = dval;
-        continue;
-      } else if (strcasecmp(key, "twoWayHydrophobicity") == 0) {
-        if (strcasecmp(val, "true") == 0)
-          p->twoWayHydrophobicity = true;
-        else if (strcasecmp(val, "false") == 0)
-          p->twoWayHydrophobicity = false;
-        else {
-          printf("Error: %s must be a Boolean value!\n", key);
-          return false;
-        }
-      } else if (strcasecmp(key, "hydroPhobicPhobicWeight") == 0) {
-        dval = atof(val);
-        p->hydroPhobicPhobicWeight = dval;
-
-      } else if (strcasecmp(key, "hydroPhilicPhilicWeight") == 0) {
-        dval = atof(val);
-        p->hydroPhilicPhilicWeight = dval;
-
-      } else if (strcasecmp(key, "hydroPhobicPhilicWeight") == 0) {
-        dval = atof(val);
-        p->hydroPhobicPhilicWeight = dval;
-
-      } else if (strcasecmp(key, "hydroRadExt") == 0) {
-        dval = atof(val);
-        if (dval < 0) {
-          printf("Error: %s must be a nonnegative real value!\n", key);
-          return false;
-        }
-        p->hydroRadExt = dval;
-
-      } else if (strcasecmp(key, "useInterfacePropensity") == 0) {
-        if (strcasecmp(val, "true") == 0)
-          p->useInterfacePropensity = true;
-        else if (strcasecmp(val, "false") == 0)
-          p->useInterfacePropensity = false;
-        else {
-          printf("Error: %s must be a Boolean value!\n", key);
-          return false;
-        }
-      } else if (strcasecmp(key, "perResidueHydrophobicity") == 0) {
-        if (strcasecmp(val, "true") == 0)
-          p->perResidueHydrophobicity = true;
-        else if (strcasecmp(val, "false") == 0)
-          p->perResidueHydrophobicity = false;
-        else {
-          printf("Error: %s must be a Boolean value!\n", key);
-          return false;
-        }
-      } else if (strcasecmp(key, "staticMolHydroDistCutoff") == 0) {
-        dval = atof(val);
-        if (dval < 0) {
-          printf("Error: %s must be a nonnegative real value!\n", key);
-          return false;
-        }
-        p->staticMolHydroDistCutoff = dval;
-      }
-      if (strcasecmp(key, "numTopHydrophobicResidues") == 0) {
-        ival = atoi(val);
-        if (ival <= 0) {
-          printf("Error: %s must be a positive integer!\n", key);
-          return false;
-        }
-        p->numTopHydrophobicResidues = ival;
-
-      } else if (strcasecmp(key, "simpleShapeWeight") == 0) {
-        dval = atof(val);
-        if (dval < 0) {
-          printf("Error: %s must be a nonnegative real value!\n", key);
-          return false;
-        }
-        p->simpleShapeWeight = dval;
-
-      } else if (strcasecmp(key, "simpleChargeWeight") == 0) {
-        dval = atof(val);
-        if (dval < 0) {
-          printf("Error: %s must be a nonnegative real value!\n", key);
-          return false;
-        }
-        p->simpleChargeWeight = dval;
-
-      } else if (strcasecmp(key, "simpleRadExt") == 0) {
-        dval = atof(val);
-        if (dval < 0) {
-          printf("Error: %s must be a nonnegative real value!\n", key);
-          return false;
-        }
-        p->simpleRadExt = dval;
-
-      } else if (strcasecmp(key, "clashWeight") == 0) {
-        dval = atof(val);
-        p->clashWeight = dval;
-
-      } else if (strcasecmp(key, "pseudoAtomRadius") == 0) {
-        dval = atof(val);
-        if (dval < 0) {
-          printf("Error: %s must be a nonnegative real value!\n", key);
-          return false;
-        }
-        p->pseudoAtomRadius = dval;
-
-      } else if (strcasecmp(key, "pseudoAtomDistance") == 0) {
-        dval = atof(val);
-        if (dval < 0) {
-          printf("Error: %s must be a nonnegative real value!\n", key);
-          return false;
-        }
-        p->pseudoAtomDistance = dval;
-
       } else if (strcasecmp(key, "initialRotation") == 0) {
 
         float rotMat[9];
@@ -1325,50 +1021,6 @@ bool setParamFromFile(PARAMS_IN *p, char *paramFile) {
                        rotMat[4], rotMat[5], 0.0, rotMat[6], rotMat[7],
                        rotMat[8], 0.0, 0.0, 0.0, 0.0, 1.0);
 
-      } else if (strcasecmp(key, "pruneAngle") == 0) {
-        dval = atof(val);
-        if (dval < 0) {
-          printf("Error: %s must be a nonnegative real value!\n", key);
-          return false;
-        }
-        p->pruneAngle = dval;
-
-      } else if (strcasecmp(key, "smoothSkin") == 0) {
-        if (strcasecmp(val, "true") == 0)
-          p->smoothSkin = true;
-        else if (strcasecmp(val, "false") == 0)
-          p->smoothSkin = false;
-        else {
-          printf("Error: %s must be a Boolean value!\n", key);
-          return false;
-        }
-      } else if (strcasecmp(key, "singleLayerLigandSkin") == 0) {
-        if (!strcasecmp(val, "true"))
-          p->singleLayerLigandSkin = true;
-        else if (!strcasecmp(val, "false"))
-          p->singleLayerLigandSkin = false;
-        else {
-          printf("Error: %s must be a Boolean value!\n", key);
-          return false;
-        }
-      } else if (strcasecmp(key, "rotateVolume") == 0) {
-        if (strcasecmp(val, "true") == 0)
-          p->rotateVolume = true;
-        else if (strcasecmp(val, "false") == 0)
-          p->rotateVolume = false;
-        else {
-          printf("Error: %s must be a Boolean value!\n", key);
-          return false;
-        }
-      } else if (strcasecmp(key, "dockVolume") == 0) {
-        if (strcasecmp(val, "true") == 0)
-          p->dockVolume = true;
-        else if (strcasecmp(val, "false") == 0)
-          p->dockVolume = false;
-        else {
-          printf("Error: %s must be a Boolean value!\n", key);
-          return false;
-        }
       } else if (strcasecmp(key, "useSparseFFT") == 0) {
         if (strcasecmp(val, "true") == 0) {
 #ifdef F2DOCK_WITH_SPARSEFFT
@@ -1388,15 +1040,6 @@ bool setParamFromFile(PARAMS_IN *p, char *paramFile) {
           printf("Error: %s must be a Boolean value!\n", key);
           return false;
         }
-      } else if (strcasecmp(key, "narrowBand") == 0) {
-        if (strcasecmp(val, "true") == 0)
-          p->narrowBand = true;
-        else if (strcasecmp(val, "false") == 0)
-          p->narrowBand = false;
-        else {
-          printf("Error: %s must be a Boolean value!\n", key);
-          return false;
-        }
       } else if (strcasecmp(key, "gridSpacing") == 0) {
         dval = atof(val);
         if (dval < 0) {
@@ -1405,32 +1048,6 @@ bool setParamFromFile(PARAMS_IN *p, char *paramFile) {
         }
         p->gridSpacing = dval;
         p->gridSpacingSpecified = true;
-
-      } else if (strcasecmp(key, "enforceExactGridSpacing") == 0) {
-        if (strcasecmp(val, "true") == 0)
-          p->enforceExactGridSpacing = true;
-        else if (strcasecmp(val, "false") == 0)
-          p->enforceExactGridSpacing = false;
-        else {
-          printf("Error: %s must be a Boolean value!\n", key);
-          return false;
-        }
-
-      } else if (strcasecmp(key, "interpFuncExtentInAngstroms") == 0) {
-        dval = atof(val);
-        if (dval < 0) {
-          printf("Error: %s must be a positive real value!\n", key);
-          return false;
-        }
-        p->interpFuncExtentInAngstroms = dval;
-      } else if (strcasecmp(key, "scoreScaleUpFactor") == 0) {
-        dval = atof(val);
-        if (dval < 0) {
-          printf(
-              "Error: scoreScaleUpFactor must be a non-negative real value!\n");
-          return false;
-        }
-        p->scoreScaleUpFactor = dval;
 
       } else if (strcasecmp(key, "rotFile") == 0) {
         readRotations(val, p);
@@ -1449,232 +1066,9 @@ bool setParamFromFile(PARAMS_IN *p, char *paramFile) {
       } else if (strcasecmp(key, "transFile") == 0) {
         p->transformationFilename = strdup(val);
 
-      } else if (strcasecmp(key, "vdWGridSize") == 0) {
-        ival = atoi(val);
-        if (ival < 0) {
-          printf("Error: %s must be a positive integer!", key);
-          return false;
-        }
-        p->vdWGridSize = ival;
-
-      } else if (strcasecmp(key, "compQuadVdW") == 0) {
-        if (strcasecmp(val, "true") == 0)
-          p->compQuadVdW = true;
-        else if (strcasecmp(val, "false") == 0)
-          p->compQuadVdW = false;
-        else {
-          printf("Error: %s must be a Boolean value!\n", key);
-          return false;
-        }
-
-      } else if (strcasecmp(key, "surfaceBasedVdW") == 0) {
-        if (strcasecmp(val, "true") == 0)
-          p->surfaceBasedVdW = true;
-        else if (strcasecmp(val, "false") == 0)
-          p->surfaceBasedVdW = false;
-        else {
-          printf("Error: %s must be a Boolean value!\n", key);
-          return false;
-        }
-
-      } else if (strcasecmp(key, "applyVdWFilter") == 0) {
-        if (strcasecmp(val, "true") == 0)
-          p->applyVdWFilter = true;
-        else if (strcasecmp(val, "false") == 0)
-          p->applyVdWFilter = false;
-        else {
-          printf("Error: %s must be a Boolean value!\n", key);
-          return false;
-        }
-
-      } else if (strcasecmp(key, "vdWCutoffLow") == 0) {
-        p->vdWCutoffLow = atof(val);
-      } else if (strcasecmp(key, "vdWCutoffHigh") == 0) {
-        p->vdWCutoffHigh = atof(val);
-      } else if (strcasecmp(key, "vdWWellWidth") == 0) {
-        dval = atof(val);
-        if (dval < 0) {
-          printf("Error: %s must be a non-negative real value!\n", key);
-          return false;
-        }
-        p->vdWWellWidth = dval;
-
-      } else if (strcasecmp(key, "vdWEqmRadScale") == 0) {
-        dval = atof(val);
-        if (dval <= 0) {
-          printf("Error: %s must be a positive real value!\n", key);
-          return false;
-        }
-        p->vdWEqmRadScale = dval;
-
-      } else if (strcasecmp(key, "vdWTolerance") == 0) {
-        dval = atof(val);
-        if (dval < 0) {
-          printf("Error: %s must be a non-negative real value!\n", key);
-          return false;
-        }
-        p->vdWTolerance = dval;
-
-      } else if (strcasecmp(key, "applyClashFilter") == 0) {
-        if (strcasecmp(val, "true") == 0)
-          p->applyClashFilter = true;
-        else if (strcasecmp(val, "false") == 0)
-          p->applyClashFilter = false;
-        else {
-          printf("Error: %s must be a Boolean value!\n", key);
-          return false;
-        }
-
-      } else if (strcasecmp(key, "applyForbiddenVolumeFilter") == 0) {
-
-        if (strcasecmp(val, "true") == 0)
-          p->applyForbiddenVolumeFilter = true;
-        else if (strcasecmp(val, "false") == 0)
-          p->applyForbiddenVolumeFilter = false;
-        else {
-          printf("Error: %s must be a Boolean value!\n", key);
-          return false;
-        }
-
       }
 
-      else if (strcasecmp(key, "forbiddenVolumeFileType") == 0) {
-        int aval = atoi(val);
-        if (aval < 0 || aval > 2)
-          std::cout << "Unable to read file type. Forbidden volume filter will "
-                       "not be applied "
-                    << std::endl;
-
-        p->forbiddenVolumeFileType = aval;
-
-      }
-
-      else if (strcasecmp(key, "applyMiscFilter") == 0) {
-        if (strcasecmp(val, "true") == 0)
-          p->applyMiscFilter = true;
-        else if (strcasecmp(val, "false") == 0)
-          p->applyMiscFilter = false;
-        else {
-          printf("Error: %s must be a Boolean value!\n", key);
-          return false;
-        }
-
-      } else if (strcasecmp(key, "eqmDistFrac") == 0) {
-        dval = atof(val);
-        if (dval < 0) {
-          printf("Error: %s must be a non-negative real value!\n", key);
-          return false;
-        }
-        p->eqmDistFrac = dval;
-
-      } else if (strcasecmp(key, "clashTolerance") == 0) {
-        ival = atoi(val);
-        if (ival < 0) {
-          printf("Error: %s must be a non-negative integer!\n", key);
-          return false;
-        }
-        p->clashTolerance = ival;
-
-      } else if (strcasecmp(key, "applyPseudoGsolFilter") == 0) {
-        if (strcasecmp(val, "true") == 0)
-          p->applyPseudoGsolFilter = true;
-        else if (strcasecmp(val, "false") == 0)
-          p->applyPseudoGsolFilter = false;
-        else {
-          printf("Error: %s must be a Boolean value!\n", key);
-          return false;
-        }
-
-      } else if (strcasecmp(key, "pseudoGsolCutoff") == 0) {
-        p->pseudoGsolCutoff = atof(val);
-
-      } else if (strcasecmp(key, "pseudoGsolWeight") == 0) {
-        p->pseudoGsolWeight = atof(val);
-
-      } else if (strcasecmp(key, "pseudoGsolFilterLowestRank") == 0) {
-        ival = atoi(val);
-        if (ival < 1) {
-          printf("Error: %s must be a positive integer!\n", key);
-          return false;
-        }
-        p->pseudoGsolFilterLowestRank = ival;
-
-      } else if (strcasecmp(key, "applyDispersionFilter") == 0) {
-        if (strcasecmp(val, "true") == 0)
-          p->applyDispersionFilter = true;
-        else if (strcasecmp(val, "false") == 0)
-          p->applyDispersionFilter = false;
-        else {
-          printf("Error: %s must be a Boolean value!\n", key);
-          return false;
-        }
-
-      } else if (strcasecmp(key, "dispersionCutoff") == 0) {
-        p->dispersionCutoff = atof(val);
-
-      } else if (strcasecmp(key, "dispersionWeight") == 0) {
-        p->dispersionWeight = atof(val);
-
-      } else if (strcasecmp(key, "filterDepth") == 0) {
-        ival = atoi(val);
-        if (ival <= 0) {
-          printf("Error: %s must be a positive integer!\n", key);
-          return false;
-        }
-        p->filterDepth = ival;
-
-      } else if (strcasecmp(key, "filterScaleDownFactor") == 0) {
-        p->filterScaleDownFactor = atof(val);
-
-      } else if (strcasecmp(key, "dispersionEnergyLimit") == 0) {
-        dval = atof(val);
-        if (dval < 0) {
-          printf("Error: %s must be a non-negative real value!\n", key);
-          return false;
-        }
-        p->dispersionEnergyLimit = dval;
-
-      } else if (strcasecmp(key, "dispersionMinAtomRadius") == 0) {
-        dval = atof(val);
-        if (dval < 0) {
-          printf("Error: %s must be a non-negative real value!\n", key);
-          return false;
-        }
-        p->dispersionMinAtomRadius = dval;
-
-      } else if (strcasecmp(key, "clusterTransRad") == 0) {
-        dval = atof(val);
-        if (dval < 0) {
-          printf("Error: %s must be a non-negative real value!\n", key);
-          return false;
-        }
-        p->clusterTransRad = dval;
-
-      } else if (strcasecmp(key, "clusterTransSize") == 0) {
-        ival = atoi(val);
-        if (ival < 1) {
-          printf("Error: %s must be a positive integer!\n", key);
-          return false;
-        }
-        p->clusterTransSize = ival;
-
-      } else if (strcasecmp(key, "clusterRotRad") == 0) {
-        dval = atof(val);
-        if (dval < 0) {
-          printf("Error: %s must be a non-negative real value!\n", key);
-          return false;
-        }
-        p->clusterRotRad = dval;
-
-      } else if (strcasecmp(key, "peaksPerRotation") == 0) {
-        ival = atoi(val);
-        if (ival <= 0) {
-          printf("Error: %s must be a positive integer!\n", key);
-          return false;
-        }
-        p->peaksPerRotation = ival;
-
-      } else if (strcasecmp(key, "breakDownScores") == 0) {
+      else if (strcasecmp(key, "breakDownScores") == 0) {
         if (strcasecmp(val, "true") == 0)
           p->breakDownScores = 1;
         else
@@ -1689,22 +1083,6 @@ bool setParamFromFile(PARAMS_IN *p, char *paramFile) {
           return false;
         }
         p->dockMode = static_cast<int>(m);
-
-      } else if (strcasecmp(key, "flexMaxStates") == 0) {
-        ival = atoi(val);
-        if (ival <= 0) {
-          printf("Error: flexMaxStates must be a positive integer!\n");
-          return false;
-        }
-        p->flexMaxStates = ival;
-
-      } else if (strcasecmp(key, "domainMaxStates") == 0) {
-        ival = atoi(val);
-        if (ival <= 0) {
-          printf("Error: domainMaxStates must be a positive integer!\n");
-          return false;
-        }
-        p->domainMaxStates = ival;
 
       } else if (strcasecmp(key, "icpRefine") == 0) {
         if (strcasecmp(val, "true") == 0) {
@@ -1724,31 +1102,6 @@ bool setParamFromFile(PARAMS_IN *p, char *paramFile) {
           printf("Error: %s must be a Boolean value!\n", key);
           return false;
         }
-
-      } else if (strcasecmp(key, "icpRefineTopN") == 0) {
-        ival = atoi(val);
-        if (ival <= 0) {
-          printf("Error: icpRefineTopN must be a positive integer!\n");
-          return false;
-        }
-        p->icpRefineTopN = ival;
-
-      } else if (strcasecmp(key, "icpRefineInlierDist") == 0) {
-        dval = atof(val);
-        if (dval < 0) {
-          printf("Error: icpRefineInlierDist must be a non-negative real "
-                 "value!\n");
-          return false;
-        }
-        p->icpRefineInlierDist = dval;
-
-      } else if (strcasecmp(key, "icpRefineNumNeighbors") == 0) {
-        ival = atoi(val);
-        if (ival < 3) {
-          printf("Error: icpRefineNumNeighbors must be >= 3!\n");
-          return false;
-        }
-        p->icpRefineNumNeighbors = ival;
 
       } else if (strcasecmp(key, "nfftAccelerate") == 0) {
         if (strcasecmp(val, "true") == 0) {
@@ -1771,164 +1124,10 @@ bool setParamFromFile(PARAMS_IN *p, char *paramFile) {
           return false;
         }
 
-      } else if (strcasecmp(key, "bandwidth") == 0) {
-        dval = atof(val);
-        if (dval < 0) {
-          printf("Error: bandwidth must be a non-negative real value!\n");
-          return false;
-        }
-        p->bandwidth = dval;
-
-      } else if (strcasecmp(key, "gradFactor") == 0) {
-        dval = atof(val);
-        if (dval < 0) {
-          printf("Error: gradFactor must be a non-negative real value!\n");
-          return false;
-        }
-        p->gradFactor = dval;
-
-      } else if (strcasecmp(key, "curvatureWeightedStaticMol") == 0) {
-        if (strcasecmp(val, "true") == 0)
-          p->curvatureWeightedStaticMol = true;
-        else if (strcasecmp(val, "false") == 0)
-          p->curvatureWeightedStaticMol = false;
-        else {
-          printf("Error: %s must be a Boolean value!\n", key);
-          return false;
-        }
-
-      } else if (strcasecmp(key, "curvatureWeightedMovingMol") == 0) {
-        if (strcasecmp(val, "true") == 0)
-          p->curvatureWeightedMovingMol = true;
-        else if (strcasecmp(val, "false") == 0)
-          p->curvatureWeightedMovingMol = false;
-        else {
-          printf("Error: %s must be a Boolean value!\n", key);
-          return false;
-        }
-
-      } else if (strcasecmp(key, "curvatureWeightingRadius") == 0) {
-        dval = atof(val);
-        if (dval < 0) {
-          printf("Error: %s must be a non-negative real value!\n", key);
-          return false;
-        }
-        p->curvatureWeightingRadius = dval;
-
-      } else if (strcasecmp(key, "spreadReceptorSkin") == 0) {
-        if (strcasecmp(val, "true") == 0)
-          p->spreadReceptorSkin = true;
-        else if (strcasecmp(val, "false") == 0)
-          p->spreadReceptorSkin = false;
-        else {
-          printf("Error: spreadReceptorSkin must be a Boolean value!\n");
-          return false;
-        }
-
-      } else if (strcasecmp(key, "randomRotate") == 0) {
-        if (strcasecmp(val, "true") == 0)
-          p->randomRotate = true;
-        else if (strcasecmp(val, "false") == 0)
-          p->randomRotate = false;
-        else {
-          printf("Error: randomRotate must be a Boolean value!\n");
-          return false;
-        }
-
       } else if (strcasecmp(key, "spectrum") == 0) {
         p->spectrum = strdup(val);
-      } else if (strcasecmp(key, "numRerank") == 0) {
-        ival = atoi(val);
-        if (ival < 0) {
-          printf("Error: %s must be a nonegative integer!\n", key);
-          return false;
-        }
-        p->numRerank = ival;
-
-      } else if (strcasecmp(key, "rerank") == 0) {
-        if (strcasecmp(val, "true") == 0)
-          p->rerank = true;
-        else if (strcasecmp(val, "false") == 0)
-          p->rerank = false;
-        else {
-          printf("Error: %s must be a Boolean value!\n", key);
-          return false;
-        }
-
-      } else if (strcasecmp(key, "applyAntibodyFilter") == 0) {
-        if (strcasecmp(val, "true") == 0)
-          p->applyAntibodyFilter = true;
-        else if (strcasecmp(val, "false") == 0)
-          p->applyAntibodyFilter = false;
-        else {
-          printf("Error: %s must be a Boolean value!\n", key);
-          return false;
-        }
-
-      } else if (strcasecmp(key, "applyEnzymeFilter") == 0) {
-        if (strcasecmp(val, "true") == 0)
-          p->applyEnzymeFilter = true;
-        else if (strcasecmp(val, "false") == 0)
-          p->applyEnzymeFilter = false;
-        else {
-          printf("Error: %s must be a Boolean value!\n", key);
-          return false;
-        }
-
-      } else if (strcasecmp(key, "applyResidueContactFilter") == 0) {
-        if (strcasecmp(val, "true") == 0)
-          p->applyResidueContactFilter = true;
-        else if (strcasecmp(val, "false") == 0)
-          p->applyResidueContactFilter = false;
-        else {
-          printf("Error: %s must be a Boolean value!\n", key);
-          return false;
-        }
-
       }
-
-#ifdef LIBMOL_FOUND
-      else if (strcasecmp(key, "applyHbondFilter") == 0) {
-        if (strcasecmp(val, "true") == 0)
-          p->applyHbondFilter = true;
-        else if (strcasecmp(val, "false") == 0)
-          p->applyHbondFilter = false;
-        else {
-          printf("Error: %s must be a Boolean value!\n", key);
-          return false;
-        }
-
-      } else if (strcasecmp(key, "hBondFilterWeight") == 0) {
-        dval = atof(val);
-        p->hBondFilterWeight = dval;
-
-      }
-#endif
-      else if (strcasecmp(key, "rerankerPseudoGsolWeight") == 0) {
-        dval = atof(val);
-        p->rerankerPseudoGsolWeight = dval;
-
-      } else if (strcasecmp(key, "rerankerDispersionWeightHigh") == 0) {
-        dval = atof(val);
-        p->rerankerDispersionWeightHigh = dval;
-
-      } else if (strcasecmp(key, "rerankerDispersionWeightLow") == 0) {
-        dval = atof(val);
-        p->rerankerDispersionWeightLow = dval;
-
-      } else if (strcasecmp(key, "rerankerF2DockScoreWeight") == 0) {
-        dval = atof(val);
-        p->rerankerF2DockScoreWeight = dval;
-
-      } else if (strcasecmp(key, "rerankerMinF2DockRank") == 0) {
-        ival = atoi(val);
-        if (ival < 0) {
-          printf("Error: %s must be a nonegative integer!\n", key);
-          return false;
-        }
-        p->rerankerMinF2DockRank = ival;
-
-      } /*else if (strcasecmp(key, "vdwSmoothWidth")==0) {
+      /*else if (strcasecmp(key, "vdwSmoothWidth")==0) {
         dval = atof(val);
         if ( dval < 0 )
           {
@@ -1969,9 +1168,24 @@ bool setParamFromFile(PARAMS_IN *p, char *paramFile) {
             full_val = full_val_buf;
           }
         }
+        // The parameter table holds every key that is just a number or a
+        // boolean going into one field -- a hundred and six of them, a branch
+        // each until now. It joins this cascade as its first arm, so those
+        // keys behave as their branches did and every other key still reaches
+        // the samplers and the warning below.
+        bool known = false;
+        std::string problem;
+        const bool table_ok =
+            f2dock::set_table_param(p, key, val, &known, &problem);
+
         bool flex_ok = false;
-        if (f3dock::flex::FlexSampler::parse_param(
-                key, full_val, &p->flexSampling, &flex_ok)) {
+        if (known) {
+          if (!table_ok) {
+            printf("%s", problem.c_str());
+            return false;
+          }
+        } else if (f3dock::flex::FlexSampler::parse_param(
+                       key, full_val, &p->flexSampling, &flex_ok)) {
           if (!flex_ok) {
             return false;
           }

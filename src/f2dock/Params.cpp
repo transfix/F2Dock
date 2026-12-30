@@ -28,7 +28,15 @@
 // something generates flags or a panel from it.
 #include "f2dock/ParamTable.h"
 
+// Case-insensitive ASCII equality, for matching a parameter-file key the way
+// the file has always matched it.
+#include "f3dock/util/StringUtil.h"
+
+#include <cmath>
 #include <cstddef>
+#include <cstdio>
+#include <string>
+#include <type_traits>
 
 namespace f2dock {
 
@@ -398,6 +406,97 @@ void apply_complex_type_presets(PARAMS_IN *pr) {
     pr->filterDepth = 2;
     pr->peaksPerRotation = 2;
   }
+}
+
+namespace {
+
+// The complaint setParamFromFile printed by hand, rebuilt from the field's type
+// and its minimum, so that one table entry carries the bound and the wording
+// together instead of each of a hundred branches carrying its own copy.
+//
+// `key` is the file's own spelling. That is what the handlers which passed
+// `key` to printf showed; the eleven that spelled the name out in the format
+// string showed the canonical one, and those eleven now show what was typed.
+template <class F> std::string tableComplaint(const char *key, const F &f) {
+  using M = typename F::value_type;
+  const std::string name(key);
+
+  if constexpr (std::is_same_v<M, bool>)
+    return "Error: " + name + " must be a Boolean value!\n";
+  else if constexpr (std::is_integral_v<M>) {
+    if (std::isnan(f.lo))
+      return "Error: " + name + " must be an integer!\n";
+    if (f.lo == 1)
+      return "Error: " + name + " must be a positive integer!\n";
+    if (f.lo == 0)
+      return "Error: " + name + " must be a non-negative integer!\n";
+    return "Error: " + name + " must be at least " +
+           std::to_string(static_cast<long long>(f.lo)) + "!\n";
+  } else {
+    if (std::isnan(f.lo))
+      return "Error: " + name + " must be a real value!\n";
+    if (f.lo == kPositiveReal)
+      return "Error: " + name + " must be a positive real value!\n";
+    if (f.lo == 0)
+      return "Error: " + name + " must be a non-negative real value!\n";
+    char bound[32];
+    std::snprintf(bound, sizeof bound, "%g", f.lo);
+    return "Error: " + name + " must be at least " + bound + "!\n";
+  }
+}
+
+} // namespace
+
+bool set_table_param(PARAMS_IN *p, const char *key, const char *val,
+                     bool *known, std::string *problem) {
+  *known = false;
+
+  // The parameter file has always matched keys with strcasecmp, while
+  // cvc::param_set_text matches a name exactly, so the canonical spelling has
+  // to be found first: without this step a file saying DISTCUTOFF, which works
+  // today, would stop being recognised.
+  std::string canonical;
+  std::string complaint;
+  cvc::for_each_param<PARAMS_IN>([&](const auto &f) {
+    if (*known || !f3dock::util::iequals(key, f.name))
+      return;
+    *known = true;
+    canonical = f.name;
+    complaint = tableComplaint(key, f);
+  });
+
+  // Not the table's key: the caller's own chain is the one that has it.
+  if (!*known)
+    return true;
+
+  std::string why;
+  if (!cvc::param_set_text(*p, canonical, val, why)) {
+    *problem = complaint;
+    return false;
+  }
+
+  // param_set_text deliberately leaves ranges to params_validate, which checks
+  // the whole struct; one key is being read here, so only its own minimum is
+  // checked, and the value it rejects is already in the field. The caller
+  // returns false and f2dockMain exits, so that struct is never read -- the
+  // hand-written guards rejected before assigning.
+  bool belowMinimum = false;
+  cvc::for_each_param<PARAMS_IN>([&](const auto &f) {
+    using M = typename std::decay_t<decltype(f)>::value_type;
+    if (canonical != f.name)
+      return;
+    if constexpr (std::is_arithmetic_v<M> && !std::is_same_v<M, bool>) {
+      if (!std::isnan(f.lo) && static_cast<double>(p->*(f.member)) < f.lo)
+        belowMinimum = true;
+    }
+  });
+
+  if (belowMinimum) {
+    *problem = complaint;
+    return false;
+  }
+
+  return true;
 }
 
 } // namespace f2dock
