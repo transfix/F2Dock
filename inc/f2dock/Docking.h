@@ -599,6 +599,16 @@ namespace f2dock {
 void set_default_params(PARAMS_IN *pr);
 void apply_complex_type_presets(PARAMS_IN *pr);
 
+// Sets the field the parameter table holds under `key`, matched the way a
+// parameter file has always matched keys: ignoring case. `known` says whether
+// the table holds such a field at all -- when it does not, nothing is written
+// and the caller's own chain is the one that has the key, so `true` comes back
+// with `known` false. Returns false, with `problem` set to the message
+// setParamFromFile used to print by hand, when the text does not parse or the
+// value is below the field's minimum.
+bool set_table_param(PARAMS_IN *p, const char *key, const char *val,
+                     bool *known, std::string *problem);
+
 } // namespace f2dock
 
 class TopValues;

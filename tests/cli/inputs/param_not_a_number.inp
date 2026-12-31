@@ -1,0 +1,3 @@
+# A parameter value that is not a number at all. atoi folded this to 0 and the
+# hand-written guard then rejected the zero; the table parses it and rejects it.
+distCutoff abc
