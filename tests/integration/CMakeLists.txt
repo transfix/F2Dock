@@ -166,3 +166,45 @@ if(TARGET F2DockServer)
     TIMEOUT 120
   )
 endif()
+
+# -- The collecting path, run (ROADMAP §3.2 F1, "results by value") --
+#
+# tests/unit/test_dock_results.cpp pins the bytes of a row. This one docks
+# 1ACB in process with DOCK_CONTEXT::collectResults set and checks that what
+# the engine collected says the same thing as the .out it wrote beside it,
+# read back with cvc::mol::read_dock_results -- so the collecting path is run
+# by the suite rather than only compiled by it.
+#
+# 1ACB is the smaller of the two smoke cases (numSolutions 100, 54 rows).
+# Each TEST is its own ctest entry and so its own process: dock() allocates
+# FFTW plans and the engine keeps file-scope state, and nothing in this tree
+# has ever called it twice in one executable.
+find_package(GTest CONFIG REQUIRED)
+include(GoogleTest)
+
+# The case's parameters come from its own .inp, read by the same
+# setParamFromFile the command line uses -- so the test cannot drift from the
+# golden case the way a PARAMS_IN filled in by hand would. That reader lives in
+# src/f2dock/F2Dock.cpp, which src/f2dock/CMakeLists.txt keeps OUT of
+# libf2dock (the file also holds main()), so the test compiles that file too,
+# with F2DOCK_OMIT_CLI_MAIN to leave the CLI's main behind. Moving the reader
+# into the engine, where it belongs, is its own change.
+add_executable(test_dock_results_roundtrip
+  test_dock_results_roundtrip.cpp
+  "${CMAKE_SOURCE_DIR}/src/f2dock/F2Dock.cpp")
+target_include_directories(test_dock_results_roundtrip
+  PRIVATE "${CMAKE_SOURCE_DIR}/inc" "${CMAKE_SOURCE_DIR}/inc/f2dock")
+target_link_libraries(test_dock_results_roundtrip
+  PRIVATE f2dock-engine GTest::gtest)
+target_compile_definitions(test_dock_results_roundtrip PRIVATE
+  F2DOCK_OMIT_CLI_MAIN
+  F2DOCK_TEST_INPUT="${CMAKE_CURRENT_SOURCE_DIR}/inputs/1ACB_smoke.inp"
+  F2DOCK_TEST_GOLDEN="${CMAKE_CURRENT_SOURCE_DIR}/expected/1ACB_smoke_out.txt"
+  F2DOCK_TEST_BINARY_DIR="${CMAKE_CURRENT_BINARY_DIR}")
+
+# The .inp names its molecules by paths relative to the source root, as the
+# golden cases' runner does, so the run has to start there.
+gtest_discover_tests(test_dock_results_roundtrip
+  WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+  DISCOVERY_TIMEOUT 300
+  PROPERTIES LABELS "integration" TIMEOUT 1800)

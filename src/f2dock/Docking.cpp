@@ -25,8 +25,11 @@
 #include "TopValues.h"
 #include "f2dock/Error.h"
 #include "f2dock/IcpRefine.h"
+#include "f2dock/Results.h"
 #include "f3dock/DockMode.h"
 #include "f3dock/flex/FlexApply.h"
+#include <algorithm>
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -2752,9 +2755,10 @@ void printIntermediateStats(FILE *fp, int rmsdToReport, int rmsdGood,
   for (int i = 0; i < 6; i++)
     hitsInRange[i] = 0;
 
+  const double gridSpacing =
+      1.0 / ((double)scale_B * curTopValues->getGridSize());
   f_printf(pr->pri->ctx.sink, fp,
-           std::format("\n# grid spacing = {:f} angstrom\n# ",
-                       1.0 / ((double)scale_B * curTopValues->getGridSize())));
+           std::format("\n# grid spacing = {:f} angstrom\n# ", gridSpacing));
   f_printf(pr->pri->ctx.sink, fp,
            std::format("\n# number of peaks = {}\n# ", n));
   f_printf(pr->pri->ctx.sink, fp,
@@ -2771,6 +2775,36 @@ void printIntermediateStats(FILE *fp, int rmsdToReport, int rmsdGood,
 
   int numberOfGoodPeaks = 0;
   int highestRank = maxRank;
+
+  // The run's results as data, beside the file this function writes. A host
+  // that wants the poses no longer has to let the engine write a table and
+  // parse it back (ROADMAP §3.2 F1, "results by value"). `n` is still the
+  // number of positions here: the drain below counts it down.
+  // Only when the host asked for them. A run that wants nothing but the file
+  // -- the F2Dock command line, every case in tests/integration -- allocates
+  // nothing here and copies no poses; numSolutions is routinely 20000, and a
+  // dock_pose is not small.
+  cvc::mol::dock_results *results = nullptr;
+  if (pr->pri->ctx.collectResults) {
+    pr->pri->ctx.results = std::make_shared<cvc::mol::dock_results>();
+    results = pr->pri->ctx.results.get();
+    results->reranked = false;
+    results->poses.reserve(static_cast<std::size_t>(n > 0 ? n : 0));
+    results->statistics.columns = breakDownScores ? 32 : 29;
+    results->statistics.score_scale = functionScaleFactor;
+    // The same number the header above printed, so the two cannot drift.
+    // Nothing validates it: the param_table and the "must be positive" check in
+    // dock.h are dock_params', and dock_statistics has no table at all. What it
+    // has is a default of quiet_NaN, meaning "not known", so leaving it unset
+    // would hand a collecting host less than the very table this run wrote.
+    results->statistics.grid_spacing = gridSpacing;
+    results->statistics.peaks = n;
+    results->statistics.rotations = pr->pri->ctx.processedRotations;
+    if (pr->pri->numberOfRotations > 0)
+      results->statistics.rotation_share =
+          (pr->pri->ctx.processedRotations * 100.0) /
+          pr->pri->numberOfRotations;
+  }
 
   while (n--) {
     curTopValues->extractMin(&v, &rv, &rv_ss, &rv_cc, &rv_sc, &iv, &iv_ss,
@@ -2853,48 +2887,55 @@ void printIntermediateStats(FILE *fp, int rmsdToReport, int rmsdGood,
       }
     }
 
+    // The row as data first, then the row. The scores the table scales are
+    // divided by functionScaleFactor and the pose carries them scaled; vdw,
+    // clashes, pgsol, pgsolh and del_disp_e are printed raw and carried raw.
+    // Either way these are the values cvc::mol::read_dock_results reads back
+    // out of a `.out`. The arithmetic below is the writer's own, term for
+    // term, so the bytes do not move.
+    cvc::mol::dock_pose pose;
+    pose.rank = n + 1;
+    pose.score = (double)v / functionScaleFactor;
     if (!breakDownScores) {
       double riv = rv + iv * unrealWeight;
-      fprintf(fp,
-              (char *)"\n%6d %16.5lf %16.5lf %16.5lf %16.5lf %16.5lf %20.5lf "
-                      "%20.5lf %20.5lf %20.5lf %16.5lf %10d %20.5lf %20.5lf "
-                      "%20.5lf ",
-              (n + 1), (double)v / functionScaleFactor,
-              (double)riv / functionScaleFactor,
-              (double)rv_ss / functionScaleFactor,
-              (double)rv_cc / functionScaleFactor,
-              (double)iv / functionScaleFactor,
-              (double)elec / functionScaleFactor,
-              (double)hbond / functionScaleFactor,
-              (double)hydrop / functionScaleFactor,
-              (double)scomp / functionScaleFactor, vdw, nclashes, pgsol, pgsolh,
-              dispe);
+      pose.shape = (double)riv / functionScaleFactor;
+      pose.ssr = (double)rv_ss / functionScaleFactor;
+      pose.ccr = (double)rv_cc / functionScaleFactor;
+      // The 29-column table's third component column carries the TOTAL
+      // imaginary value, whatever the header's COLNAME for it says. That is
+      // what the file has always held, so it is what is read back.
+      pose.scr = (double)iv / functionScaleFactor;
     } else {
       double riv = skinSkinWeight * rv_ss + coreCoreWeight * rv_cc +
                    skinCoreWeight * iv_sc;
-      fprintf(fp,
-              (char *)"\n%6d %16.5lf %16.5lf %16.5lf %16.5lf %16.5lf %16.5lf "
-                      "%16.5lf %16.5lf %20.5lf %20.5lf %20.5lf %20.5lf "
-                      "%16.5lf %10d %20.5lf %20.5lf %20.5lf ",
-              (n + 1), (double)v / functionScaleFactor,
-              (double)riv / functionScaleFactor,
-              (double)rv_ss / functionScaleFactor,
-              (double)rv_cc / functionScaleFactor,
-              (double)rv_sc / functionScaleFactor,
-              (double)iv_ss / functionScaleFactor,
-              (double)iv_cc / functionScaleFactor,
-              (double)iv_sc / functionScaleFactor,
-              (double)elec / functionScaleFactor,
-              (double)hbond / functionScaleFactor,
-              (double)hydrop / functionScaleFactor,
-              (double)scomp / functionScaleFactor, vdw, nclashes, pgsol, pgsolh,
-              dispe);
+      pose.shape = (double)riv / functionScaleFactor;
+      pose.ssr = (double)rv_ss / functionScaleFactor;
+      pose.ccr = (double)rv_cc / functionScaleFactor;
+      pose.scr = (double)rv_sc / functionScaleFactor;
+      pose.ssi = (double)iv_ss / functionScaleFactor;
+      pose.cci = (double)iv_cc / functionScaleFactor;
+      pose.sci = (double)iv_sc / functionScaleFactor;
     }
-
+    pose.elec = (double)elec / functionScaleFactor;
+    pose.hbond = (double)hbond / functionScaleFactor;
+    pose.hydrophobicity = (double)hydrop / functionScaleFactor;
+    pose.simple_complementarity = (double)scomp / functionScaleFactor;
+    pose.vdw = vdw;
+    pose.clashes = nclashes;
+    pose.pgsol = pgsol;
+    pose.pgsolh = pgsolh;
+    pose.del_disp_e = dispe;
     for (int i = 0; i < 3; i++)
       for (int j = 0; j < 4; j++)
-        fprintf(fp, (char *)"%9.3f ", transformation.get(i, j));
-    fprintf(fp, (char *)"%2d %9.2f", c, rmsd);
+        pose.transform[static_cast<std::size_t>(4 * i + j)] =
+            transformation.get(i, j);
+    pose.conformation = c;
+    pose.rmsd = rmsd;
+
+    if (results != nullptr)
+      results->poses.push_back(pose);
+
+    f2dock::write_pose_row(fp, pose, breakDownScores);
 
     if (mrmsd > rmsd) {
       mrmsd = rmsd;
@@ -2961,6 +3002,29 @@ void printIntermediateStats(FILE *fp, int rmsdToReport, int rmsdGood,
     }
   }
   fprintf(fp, (char *)"\n# END PEAKS");
+
+  // What the footer below is about to say, as data. The table is written worst
+  // first, so the poses come out of the drain in that order; cvc::mol::
+  // dock_results holds them best first.
+  if (results != nullptr) {
+    std::reverse(results->poses.begin(), results->poses.end());
+    results->statistics.good_peaks = numberOfGoodPeaks;
+    results->statistics.good_rmsd_cutoff = rmsdGood;
+    results->statistics.highest_good_rank = highestRank + 1;
+    for (int i = 0; i < 6; i++)
+      results->statistics.hits_in_range[static_cast<std::size_t>(i)] =
+          hitsInRange[i];
+    // mv and rank are assigned only by the branch inside the drain loop that
+    // finds a better peak. A run that drained no position never ran it, so
+    // they hold nothing at all: the footer below prints them regardless, as it
+    // always has, but the struct says "no best peak" rather than carrying a
+    // rank and a score made of whatever was on the stack.
+    if (!results->poses.empty()) {
+      results->statistics.best_rmsd = mrmsd;
+      results->statistics.best_rank = rank;
+      results->statistics.best_score = (double)mv / functionScaleFactor;
+    }
+  }
 
   //   int numberOfGoodPeaks = 0;
   //   int highestRank = maxRank;

@@ -147,6 +147,24 @@ TEST(ParamTable, AValueSurvivesARoundTripThroughText) {
   }
 }
 
+TEST(ParamTable, TheTwoFieldsNothingReadsStillGetADefault) {
+  // Nothing in the engine reads either of these -- rerankerMinF2DockRank's one
+  // use is commented out at Docking.cpp:5154 and hBondFilterWeight has none at
+  // all -- but both are in the table, so a host can ask for them, and neither
+  // was set by set_default_params until transfix/F2Dock#57. param_get_text
+  // therefore returned whatever the stack held, which the round trip above
+  // caught only when those bytes happened not to parse: on a macOS lane they
+  // were the denormal 1.7292297604443629e-322. This pins the defaults, so
+  // dropping one fails here every time instead of by luck there.
+  PARAMS_IN pr;
+  f2dock::set_default_params(&pr);
+
+  EXPECT_EQ(pr.rerankerMinF2DockRank, 0.0);
+#ifdef LIBMOL_FOUND
+  EXPECT_EQ(pr.hBondFilterWeight, 0.0);
+#endif
+}
+
 TEST(ParamTable, AKeyTheTableDoesNotHoldIsReportedAsUnknown) {
   // The 31 keys that stay in setParamFromFile's chain have to be told apart
   // from a typo, and this is how: param_set_text says so rather than
