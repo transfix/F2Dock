@@ -1416,6 +1416,20 @@ bool getComplexType(PARAMS_IN *p, char *paramFile) {
   return true;
 }
 
+// Everything below is the command line itself. A target that wants this file
+// for its parameter-file reader -- setParamFromFile and the dozen parsing
+// helpers above it, which are in this translation unit and so in the F2Dock
+// executable rather than in libf2dock -- compiles it with
+// F2DOCK_OMIT_CLI_MAIN, and supplies its own main. The F2Dock executable
+// itself defines nothing, so its build is unchanged.
+//
+// That the reader is not in the engine is a gap in libf2dock's input surface,
+// not a decision: a host embedding it cannot read an F2Dock parameter file.
+// Moving it into Params.cpp, where set_default_params and
+// apply_complex_type_presets already live for that reason, is about 1,330 of
+// this file's lines and belongs in a change of its own.
+#ifndef F2DOCK_OMIT_CLI_MAIN
+
 static int f2dockMain(int argc, char *argv[]) {
   char *fixedMolFileName, *movingMolFileName, paramFileName[256];
 
@@ -1657,3 +1671,5 @@ int main(int argc, char *argv[]) {
     return 1;
   }
 }
+
+#endif // F2DOCK_OMIT_CLI_MAIN

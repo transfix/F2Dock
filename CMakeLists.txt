@@ -230,29 +230,33 @@ endif()
 # runs when the fast path fails is a fallback that only runs on the broken
 # platforms, so there is no version of it worth keeping.
 
-# Which libcvc this source compiles against: 3.3 or newer, up to but not
-# including 5. The surface F2Dock uses -- cvc::cvc for volume I/O
-# (src/vol/RAWIV.cpp) and cvc::xmlrpc for F2DockServer -- did not change
-# across the 4.0 major bump, and the suite passes against 4.0.x.
+# Which libcvc this source compiles against: 4.0.18 or newer, up to but not
+# including 5. cvc::cvc for volume I/O (src/vol/RAWIV.cpp) and cvc::xmlrpc for
+# F2DockServer have been there since 3.3, but F1's results by value are
+# cvc::mol::dock_results (cvc/mol/dock.h, T4), and that header first
+# appears in 4.0.18 -- against anything older src/f2dock/Results.cpp does not
+# compile. The bound is stated here, and as a version range on libcvc in
+# cvcpkg/recipes/f2dock/recipe.yaml.
 #
-# A version request cannot say that. libcvc installs the stock
+# The range is checked by hand below, for the error message rather than because
+# a version range cannot express it. libcvc installs the stock
 # write_basic_package_version_file(COMPATIBILITY SameMajorVersion) version
-# file, which accepts a request only when its major equals the installed
-# major; its version-range branch additionally requires *both* endpoints to
-# carry the installed major, so a 4.0.x prefix refuses even the range:
+# file, whose range branch requires the LOWER endpoint's major to equal the
+# installed major (the upper one only has to be at most installed major + 1).
+# With the floor at 3.3.0 that is what refused a 4.0.x prefix outright:
 #
 #     find_package(cvc 3.3.0...<5 CONFIG)
 #     Could not find a configuration file for package "cvc" that is
 #     compatible with requested version range "3.3.0...<5".
 #     ... deps/lib/cmake/cvc/cvcConfig.cmake, version: 4.0.16
 #
-# and asking for 4.0.0 would reject the whole 3.x line the same way. So the
-# range is checked here instead of by the version file: find whatever libcvc
-# the prefix holds, then accept or reject the version it reports. The error
-# can then name the version that is actually installed, which a rejected
-# find_package() cannot.
-set(LIBCVC_VERSION "3.3.0" CACHE STRING
-    "Oldest libcvc version F2Dock accepts")
+# At 4.0.18 a range would now be accepted by a 4.0.x prefix. It is still not
+# used, because find_package()'s refusal says only that nothing compatible was
+# found: a 3.x prefix and a 5.x prefix produce the same message, and neither
+# names the version that is installed or what to do about it. Finding whatever
+# libcvc is there and judging its version here gives an error that does.
+set(LIBCVC_VERSION "4.0.18" CACHE STRING
+    "Oldest libcvc version F2Dock accepts (cvc/mol/dock.h landed in 4.0.18)")
 set(LIBCVC_VERSION_BELOW "5.0.0" CACHE STRING
     "First libcvc version F2Dock does not accept (exclusive upper bound)")
 
@@ -279,14 +283,17 @@ endif()
 
 # F2DockServer is built on libcvc's XML-RPC module. A libcvc bundle published
 # without -DCVC_USING_XMLRPC=ON exports no cvc::xmlrpc and ships no
-# lib/libxmlrpc archive, only include/xmlrpc/ headers -- fail loudly and name
-# the minimum revision rather than letting the link fail later.
+# lib/libxmlrpc archive, only include/xmlrpc/ headers -- fail loudly, naming
+# the version found and where to get one that works, rather than letting the
+# link fail later.
 if(NOT TARGET cvc::xmlrpc)
   message(FATAL_ERROR
     "libcvc ${cvc_VERSION} was found but exports no cvc::xmlrpc target.\n"
-    "F2DockServer requires it. Bundles before libcvc 3.3.0+cvc.4 were "
-    "published with CVC_USING_XMLRPC off and are unusable here; install "
-    "3.3.0+cvc.4 or newer.")
+    "F2DockServer requires it, and is built unconditionally. libcvc builds "
+    "its XML-RPC module only with -DCVC_USING_XMLRPC=ON, so this bundle was "
+    "published without it.\n"
+    "Install a libcvc bundle built with -DCVC_USING_XMLRPC=ON: the cvcpkg "
+    "bundles named in cvcpkg/recipes/f2dock/recipe.yaml are.")
 endif()
 
 message(STATUS "Using libcvc ${cvc_VERSION} from ${cvc_DIR}")

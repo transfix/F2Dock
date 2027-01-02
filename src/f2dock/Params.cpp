@@ -336,6 +336,7 @@ void set_default_params(PARAMS_IN *pr) {
 
 #ifdef LIBMOL_FOUND
   pr->applyHbondFilter = false;
+  pr->hBondFilterWeight = 0.0;
 #endif
 
   pr->spectrum = NULL;
@@ -347,6 +348,18 @@ void set_default_params(PARAMS_IN *pr) {
   pr->rerankerDispersionWeightLow = -1.1;
   pr->rerankerDispersionWeightHigh = -21.0;
   pr->rerankerF2DockScoreWeight = 100.0;
+  // rerankerMinF2DockRank and hBondFilterWeight above are the two fields the
+  // parameter table exposes that nothing here used to set, so param_get_text
+  // handed a host whatever the stack happened to hold. On a macOS CI lane that
+  // was the denormal 1.7292297604443629e-322, which the table's own parser then
+  // refused to read back (transfix/F2Dock#57). Zero is inside the declared
+  // range(0, kNoMaximum) and changes no behaviour: nothing in the engine reads
+  // either field -- rerankerMinF2DockRank's one use is commented out at
+  // Docking.cpp:5154 and hBondFilterWeight has no use at all. Zero is also what
+  // that use would want: it reads `sol.m_origRank < rerankerMinF2DockRank` as a
+  // rank floor, and ranks are 1-based (m_origRank = m + 1 at
+  // Docking.cpp:4995), so a floor of zero excludes nothing.
+  pr->rerankerMinF2DockRank = 0.0;
 
   pr->control = 9876;
 }

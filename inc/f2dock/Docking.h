@@ -34,6 +34,7 @@
 #include <malloc.h>
 #endif
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -108,6 +109,16 @@ typedef struct {
   double maxRatio, upScale;
 } CURVATURE_GRID;
 
+// The run's results, by value: declared, not included. cvc/mol/dock.h pulls
+// cvc/mol/molecule.h behind it, and this header is included by every
+// translation unit of the engine; the shared_ptr below needs only the name.
+// src/f2dock/Results.cpp and the tests include the real header.
+namespace cvc {
+namespace mol {
+struct dock_results;
+} // namespace mol
+} // namespace cvc
+
 // Per-job state for one docking run. Every field here was a file-scope global
 // or a function-local static, which made the engine one job per process: a
 // second job in the same process inherited the first one's rotation cursor,
@@ -147,6 +158,27 @@ struct DOCK_CONTEXT {
   // indeterminate: a garbage pointer here would be dereferenced on the
   // first message rather than read as "no sink".
   f2dock::message_sink *sink = nullptr;
+
+  // Whether this job wants its results as data. Off by default: the F2Dock
+  // command line only wants the .out file it has always written, and
+  // collecting costs an allocation and a copy of every pose a run keeps
+  // (numSolutions is routinely 20000). A host that means to read `results`
+  // sets this before the run.
+  bool collectResults = false;
+
+  // This job's poses and statistics, filled as the pose table is written
+  // (src/f2dock/Results.cpp, ROADMAP §3.2 F1). Null unless collectResults was
+  // set, and null until the run reaches its results.
+  //
+  // One table's worth. A run over several flex or domain states writes one
+  // table per state and this holds the last of them, while the files hold all
+  // of them; a host that collects from a multi-state run gets the final state
+  // only, with nothing here to say the others happened.
+  //
+  // A shared_ptr rather than the struct itself, so that the forward
+  // declaration above is enough here: shared_ptr erases the deleter's type
+  // when it is constructed, in a translation unit that has the definition.
+  std::shared_ptr<cvc::mol::dock_results> results;
 };
 // this structure is used in main to store arguments
 typedef struct {

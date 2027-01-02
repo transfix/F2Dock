@@ -206,6 +206,12 @@ f2dock_add_test(test_param_lookup
   LIBS f2dock-engine
 )
 
+# -- The pose table as a function over cvc::mol::dock_pose (F1) --
+f2dock_add_test(test_dock_results
+  SOURCES test_dock_results.cpp
+  LIBS f2dock-engine
+)
+
 # -- The parameter table agrees with the handlers it replaces (F1) --
 f2dock_add_test(test_param_table
   SOURCES test_param_table.cpp

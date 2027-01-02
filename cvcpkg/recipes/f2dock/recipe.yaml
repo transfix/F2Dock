@@ -39,7 +39,11 @@ depends:
   #
   #     cvcpkg install fftw3 --prefix deps --config release --link shared
   build:
+    # 4.0.18 is the first bundle carrying inc/cvc/mol/dock.h, which F1's
+    # results by value (src/f2dock/Results.cpp) is written against; the upper
+    # bound matches LIBCVC_VERSION_BELOW in the top-level CMakeLists.
     - name: libcvc
+      version: ">=4.0.18,<5.0.0"
     # Header-only (pocketfft_hdronly.h), so a build dep only: nothing of it
     # is linked, and it is not in the runtime list below.
     - name: pocketfft
@@ -50,6 +54,7 @@ depends:
       platforms: [windows]
   runtime:
     - name: libcvc
+      version: ">=4.0.18,<5.0.0"
     - name: pthreads4w
       platforms: [windows]
   host_tools:

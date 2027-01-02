@@ -217,9 +217,11 @@ dynamic linking does not change that.
 searched for and linked only with `-DF2DOCK_FFT_PROVIDER=fftw`, which warns at
 configure time and makes the binary report itself as GPL at startup. The
 `f2dock` cvcpkg recipe builds with PocketFFT and does not depend on `fftw3`.
-The libcvc bundles F2Dock consumes (3.7.11) are built without FFTW too, so
-nothing in a default build's link line or loader closure is FFTW: `ldd` on all
-four default binaries finds no `libfftw3`.
+The libcvc bundles F2Dock consumes are built without FFTW too -- the `f2dock`
+recipe pins `>=4.0.18,<5.0.0` and the 4.0.24 bundle in use carries no
+`libfftw3` -- so nothing in a default build's link line or loader closure is
+FFTW: `ldd` on all four default binaries found none when this was measured,
+against 3.7.11, the bundle current then.
 
 That made an FFT-provider swap the load-bearing item for LGPL status, not an
 optimisation. The swap itself is small: F2Dock's whole FFTW surface is already
